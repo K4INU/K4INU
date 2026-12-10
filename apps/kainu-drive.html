@@ -59,7 +59,7 @@ footer{flex:none;min-height:29px;padding:4px 9px;display:flex;align-items:center
 <div style="display:grid;gap:8px;font-size:12px"><a style="color:#75f6d4" href="https://maxintel.org/police-transparency-portals-alpr-reports-2026.html" target="_blank" rel="noopener noreferrer">Max Intel — portal directory and reports</a><a style="color:#75f6d4" href="https://www.flock-off.us/" target="_blank" rel="noopener noreferrer">Flock-Off — contracts and procurement records</a><a style="color:#75f6d4" href="https://alpratlas.org/" target="_blank" rel="noopener noreferrer">ALPR Accountability Atlas — research</a><a style="color:#75f6d4" href="https://www.mnprivacy.org/records/" target="_blank" rel="noopener noreferrer">Minnesota Privacy Project — records</a><a style="color:#75f6d4" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">Dataset license</a></div>
 </dialog>
 </main>
-<footer><button id="gps" data-active="false" title="Start or stop live GPS">START GPS</button><span id="status" title="GPS off">GPS OFF</span><span class="version">KAINU DRIVE V5.8</span></footer>
+<footer><button id="gps" data-active="false" title="Start or stop live GPS">START GPS</button><span id="status" title="GPS off">GPS OFF</span><span class="version">KAINU DRIVE V5.9</span></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 'use strict';
@@ -160,7 +160,7 @@ function renderPoints(){
     const m=L.marker([p.lat,p.lon],{icon:marker});
     const popup=document.createElement('div');
     const title=document.createElement('strong');title.textContent=p.name;
-    popup.append(title,document.createElement('br'),document.createTextNode(c.label+' · '+(p.category==='speed_trap'?'Unverified report; not live police location':'Mapped point; not live verified')));
+    popup.append(title,document.createElement('br'),document.createTextNode(c.label+' · '+(p.category==='speed_trap'?'Unverified report; not live police location':'Inventory point; not live verified')));
     for(const line of [p.source?'Source: '+p.source:'',p.date?'Reported/updated: '+p.date:'',p.limit?'Imported speed limit: '+p.limit+' (obey posted signs)':'']) if(line) popup.append(document.createElement('br'),document.createTextNode(line));
     m.bindPopup(popup).addTo(points);
   }
@@ -365,44 +365,61 @@ function areaTiles(center){
 }
 async function loadFeatures(force=false){
   if(featureBusy)return;
-  if(!position||watch===null||!lastFix||Date.now()-lastFix>60000){featureMessage('Start GPS to load local road data.');return;}
+  if(!position||watch===null||!lastFix||Date.now()-lastFix>60000){featureMessage('Start GPS to load nearby road features.');return;}
   const center=position.getLatLng();
   if(!force&&completedArea&&loadedCenter&&distanceMeters([center.lat,center.lng],[loadedCenter.lat,loadedCenter.lng])<3218&&Date.now()-featureLast<600000)return;
+  if(!force&&Date.now()<featureRetryAt)return;
   featureBusy=true;featureLast=Date.now();completedArea=false;
-  
-  async function readJSON(path){
-    const c=new AbortController(), t=setTimeout(()=>c.abort(),10000);
-    try{const r=await fetch(new URL(path,location.href),{signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json();}finally{clearTimeout(t);}
+  const dy=16093.44/111320,dx=dy/Math.max(.1,Math.cos(center.lat*Math.PI/180));
+  const box=[center.lng-dx,center.lat-dy,center.lng+dx,center.lat+dy];
+  const collected=new Map();let sources=0;const errors=[];
+  async function readJSON(url){
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+    try{const r=await fetch(new URL(url,location.href),{signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json();}finally{clearTimeout(t);}
   }
+  function publish(){osmData=[...collected.values()];updateCounts();renderPoints();}
   try{
-    featureMessage('Checking locally hosted road data…');
-    const manifest=await readJSON('drive-data/manifest.json');
-    if(manifest.step!==.25||!Array.isArray(manifest.tiles))throw Error('Invalid dataset manifest');
-    const available=new Set(manifest.tiles), dy=16093.44/111320,dx=dy/Math.max(.1,Math.cos(center.lat*Math.PI/180)), step=manifest.step;
-    const keys=[];
-    for(let y=Math.floor((center.lat-dy)/step);y<=Math.floor((center.lat+dy)/step);y++)for(let x=Math.floor((center.lng-dx)/step);x<=Math.floor((center.lng+dx)/step);x++){const k=y+'_'+x;if(available.has(k))keys.push(k);}
-    if(!keys.length){featureMessage('No published road dataset for this area · import GeoJSON or publish a regional extract.');return;}
-    const collected=new Map();let done=0,failed=0;
-    const allowed=new Set(['signal','street_lamp','rail','construction','charging']);
-    for(const key of keys){
-      if(watch===null)break;
-      try{
-        let entry=tileCache.get(key);
-        if(force||!entry||Date.now()-entry.time>600000){entry={time:Date.now(),data:await readJSON('drive-data/'+key+'.json')};tileCache.set(key,entry);while(tileCache.size>64)tileCache.delete(tileCache.keys().next().value);}
-        for(const f of entry.data.features||[]){
-          if(f.geometry?.type!=='Point'||!allowed.has(f.properties?.category))continue;
-          const [lon,lat]=f.geometry.coordinates||[];
-          if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat-center.lat)>dy||Math.abs(lon-center.lng)>dx)continue;
-          collected.set(f.properties.category+':'+lat+':'+lon,point(lat,lon,f.properties,'OpenStreetMap snapshot',f.properties.category));
-        }
-        done++;osmData=[...collected.values()];updateCounts();renderPoints();
-      }catch(e){failed++;}
-      featureMessage('Local data · '+done+'/'+keys.length+' chunks · '+osmData.length+' features'+(failed?' · '+failed+' failed':''));
-    }
-    completedArea=done===keys.length;loadedCenter=center;
-    featureMessage('Local snapshot · '+done+'/'+keys.length+' chunks · '+osmData.length+' features · '+String(manifest.built||'date unknown').slice(0,10)+(failed?' · partial data':''));
-  }catch(e){featureMessage('Road dataset not published yet ('+e.message+').');}
-  finally{featureBusy=false;featureRetryAt=Date.now()+60000;}
+    featureMessage('Loading US DOT railroad crossing inventory…');
+    const root='https://services.arcgis.com/xOi1kZaI0eWDREZv/ArcGIS/rest/services/NTAD_Railroad_Grade_Crossings/FeatureServer/0/query';
+    const params=new URLSearchParams({where:'1=1',geometry:box.join(','),geometryType:'esriGeometryEnvelope',inSR:'4326',outSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'street',returnGeometry:'true',f:'geojson',resultRecordCount:'2000'});
+    try{
+      const j=await readJSON(root+'?'+params);
+      if(!Array.isArray(j.features))throw Error(j.error?.message||'Invalid DOT response');
+      for(const f of j.features){
+        if(f.geometry?.type!=='Point')continue;
+        const [lon,lat]=f.geometry.coordinates||[];
+        if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<box[1]||lat>box[3]||lon<box[0]||lon>box[2])continue;
+        collected.set('rail:'+lat+':'+lon,point(lat,lon,{name:f.properties?.street||'Railroad crossing inventory record',source:'USDOT / FRA grade crossing inventory'},'USDOT','rail'));
+      }
+      sources++;publish();
+      featureMessage('US DOT · '+collected.size+' railroad inventory records · checking optional snapshots…');
+    }catch(e){errors.push('DOT: '+e.message);}
+    try{
+      const manifest=await readJSON('drive-data/manifest.json');
+      if(manifest.step!==.25||!Array.isArray(manifest.tiles))throw Error('Invalid manifest');
+      const available=new Set(manifest.tiles),step=manifest.step,keys=[];
+      for(let y=Math.floor(box[1]/step);y<=Math.floor(box[3]/step);y++)for(let x=Math.floor(box[0]/step);x<=Math.floor(box[2]/step);x++){const k=y+'_'+x;if(available.has(k))keys.push(k);}
+      const allowed=new Set(['signal','street_lamp','rail','construction','charging']);
+      let done=0;
+      for(const key of keys){
+        if(watch===null)break;
+        try{
+          let entry=tileCache.get(key);
+          if(!entry||Date.now()-entry.time>600000){entry={time:Date.now(),data:await readJSON('drive-data/'+key+'.json')};tileCache.set(key,entry);while(tileCache.size>64)tileCache.delete(tileCache.keys().next().value);}
+          for(const f of entry.data.features||[]){
+            if(f.geometry?.type!=='Point'||!allowed.has(f.properties?.category))continue;
+            const [lon,lat]=f.geometry.coordinates||[];
+            if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<box[1]||lat>box[3]||lon<box[0]||lon>box[2])continue;
+            collected.set(f.properties.category+':'+lat+':'+lon,point(lat,lon,f.properties,'OpenStreetMap snapshot',f.properties.category));
+          }
+          done++;publish();
+        }catch(e){errors.push('Snapshot chunk: '+e.message);}
+      }
+      if(done)sources++;
+    }catch(e){errors.push('OSM snapshots not published');}
+    if(sources){completedArea=true;loadedCenter=center;publish();}
+    featureMessage((sources?'20-mile square · '+collected.size+' records':'No road data loaded')+(errors.length?' · '+errors.join(' · '):''));
+  }finally{featureBusy=false;featureRetryAt=Date.now()+60000;}
 }
 function scheduleFeatures(){
   if(featureBusy||featureTimer!==null)return;
