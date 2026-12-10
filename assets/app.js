@@ -1592,4 +1592,43 @@
   if (localStorage.getItem('k4-scanlines') === '0') scanlines.classList.add('off');
   syncRadioUI();
   boot();
+
+  // Discover standalone HTML apps published in /apps.
+  const dynamicAppIds = new Set();
+  function registerHtmlApp(path) {
+    if (!/^apps\/[a-z0-9][a-z0-9._ -]*\.html$/i.test(path)) return;
+    const id = 'repo:' + path;
+    if (dynamicAppIds.has(id)) return;
+    const name = path.split('/').pop().replace(/\.html$/i, '').replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    const url = new URL('/' + path.split('/').map(encodeURIComponent).join('/'), location.origin);
+    APPS[id] = { title: name.toUpperCase() + ' // APP', icon: path === 'apps/kainu-drive.html' ? 'GPS' : 'APP', status: 'repository app // ' + path, width: 1000, height: 760, render() {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;flex-direction:column;height:100%;min-height:300px;gap:4px';
+      const link = document.createElement('a');
+      link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'OPEN IN NEW TAB ↗';
+      const frame = document.createElement('iframe');
+      frame.src = url.href; frame.title = name; frame.allow = 'geolocation; fullscreen'; frame.allowFullscreen = true;
+      frame.style.cssText = 'display:block;width:100%;flex:1;min-height:0;border:0;background:#101422';
+      wrap.append(link, frame); return wrap;
+    }};
+    const menu = document.querySelector('#startMenu .start-grid');
+    if (!menu) return;
+    const button = document.createElement('button'); button.dataset.open = id;
+    const icon = document.createElement('span'); icon.textContent = APPS[id].icon;
+    button.append(icon, document.createTextNode(name)); menu.append(button);
+    dynamicAppIds.add(id);
+  }
+  async function discoverHtmlApps() {
+    registerHtmlApp('apps/kainu-drive.html');
+    try {
+      const response = await fetch('https://api.github.com/repos/K4INU/K4INU/contents/apps?ref=main', {headers:{Accept:'application/vnd.github+json'},cache:'no-cache'});
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const files = await response.json();
+      if (!Array.isArray(files)) throw new Error('Invalid app listing');
+      const paths = files.filter(file => file.type === 'file' && typeof file.path === 'string').map(file => file.path).sort();
+      paths.forEach(registerHtmlApp);
+    } catch (error) { console.warn('App discovery unavailable; built-in Drive shortcut retained.', error); }
+  }
+  discoverHtmlApps();
+
 })();
