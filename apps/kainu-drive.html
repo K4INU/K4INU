@@ -44,11 +44,11 @@ footer{flex:none;min-height:29px;padding:4px 9px;display:flex;align-items:center
     <div class="panel-caption">IMPORT DATA</div>
     <div class="panel-actions"><select id="category" class="import-select wide" aria-label="Import category"><option value="auto">Auto-detect category</option></select><label class="upload wide">Import GeoJSON<input class="sr" id="file" type="file" multiple accept=".geojson,.json,application/geo+json,application/json"></label></div>
     <div class="panel-stats"><span>Heading <strong id="heading">—</strong></span><span>Map points <strong id="count">0</strong></span></div>
-    <p id="detailStatus" class="hint" role="status">GPS off. Import datasets or zoom in and load map features.</p>
+    <p id="detailStatus" class="hint" role="status">GPS off. Zoom in to automatically load public map features.</p>
     <p class="hint">Mapped speed limits are estimates; obey posted signs. Map features may be incomplete or outdated. GPS road lookups share coordinates with the public map service. Adjust settings while parked.</p>
   </section>
 </main>
-<footer><button id="gps" data-active="false" title="Start or stop live GPS">START GPS</button><span id="status" title="GPS off">GPS OFF</span><span class="version">KAINU DRIVE V5.1</span></footer>
+<footer><button id="gps" data-active="false" title="Start or stop live GPS">START GPS</button><span id="status" title="GPS off">GPS OFF</span><span class="version">KAINU DRIVE V5.2</span></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 'use strict';
@@ -213,9 +213,7 @@ async function updateRoadSpeedLimit(lat,lon){
   lastRoadLookupAt=now;lastRoadLookupPoint=[lat,lon];roadPending=true;setDisplayedLimit(null);
   try{
     const q='[out:json][timeout:15];way(around:120,'+lat+','+lon+')[highway][maxspeed];out tags geom;';
-    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})});
-    if(!r.ok) throw Error('HTTP '+r.status);
-    const j=await r.json();
+    const j=await queryOverpass(q);
     if(!Array.isArray(j.elements) || !j.elements.length){setDisplayedLimit(null);return;}
     let best=null;
     for(const e of j.elements){
@@ -258,7 +256,7 @@ function fix(p){
   if(lastRoadLookupPoint && distanceMeters(lastRoadLookupPoint,loc)>160) setDisplayedLimit(null);
   applySpeedWarning();
   updateRoadSpeedLimit(c.latitude,c.longitude);
-  status('GPS active · Accuracy ±'+Math.round(c.accuracy)+' m · Speed limit is an estimate from nearby map data; road lookups share coordinates with the public map service');
+  if(!featureBusy && !featureLast)status('GPS active · Accuracy ±'+Math.round(c.accuracy)+' m · Speed limit is an estimate; road lookups share coordinates with the public map service');
 }
 
 function stop(){
@@ -318,24 +316,44 @@ $('file').onchange=async e=>{
   e.target.value='';
 };
 
-$('loadOSM').onclick=async()=>{
+
+let featureBusy=false, featureTimer=null, featureLast=0, featureBounds=null;
+async function loadFeatures(force=false){
   const b=map.getBounds();
-  if(map.getZoom()<13||b.getNorth()-b.getSouth()>.35||b.getEast()-b.getWest()>.35){status('Zoom in to a city or neighborhood before loading map features.');return;}
-  const bbox=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(n=>n.toFixed(6)).join(',');
-  const q='[out:json][timeout:20];(node[railway=level_crossing]('+bbox+');node[highway=speed_camera]('+bbox+');node[highway=traffic_signals]('+bbox+');nwr[amenity=charging_station]('+bbox+');node[hazard]('+bbox+');node[school_zone]('+bbox+');node[enforcement=traffic_signals]('+bbox+'););out center;';
-  $('loadOSM').disabled=true; status('Loading public OpenStreetMap features for the visible map area…');
+  if(map.getZoom()<13||b.getNorth()-b.getSouth()>.35||b.getEast()-b.getWest()>.35){
+    if(force)status('Zoom in to a city or neighborhood before loading map features.');
+    return;
+  }
+  if(featureBusy)return;
+  if(!force&&(Date.now()-featureLast<60000 || (featureBounds&&featureBounds.contains(b))))return;
+  featureBusy=true;featureLast=Date.now();
+  const area=b.pad(.12);
+  const bbox=[area.getSouth(),area.getWest(),area.getNorth(),area.getEast()].map(n=>n.toFixed(6)).join(',');
+  const filters=['node[railway=level_crossing]','node[highway=traffic_signals]','nwr[amenity=charging_station]','nwr[highway=construction]','nwr[hazard]','nwr[amenity=school]','nwr[school_zone]'];
+  const q='[out:json][timeout:20];('+filters.map(f=>f+'('+bbox+');').join('')+');out center;';
+  $('loadOSM').disabled=true;status('Loading public map features…');
   try{
-    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})});
-    if(!r.ok) throw Error('Data service returned HTTP '+r.status);
-    const j=await r.json();
-    if(!Array.isArray(j.elements)) throw Error('Unexpected response');
-    osmData=j.elements.flatMap(e=>{const lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;return Number.isFinite(lat)&&Number.isFinite(lon)?[point(lat,lon,e.tags||{},'OpenStreetMap')]:[];});
-    updateCounts(); renderPoints();
-    status('Loaded '+osmData.length+' OpenStreetMap features for this area. Reload after moving to a new area. Imported data retained.');
-  }catch(err){
-    status('Could not load map features: '+err.message+'. Try again later; imported points remain.');
-  }finally{$('loadOSM').disabled=false;}
-};
+    const j=await queryOverpass(q);
+    osmData=j.elements.flatMap(e=>{const lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;const tags=e.tags||{};if(tags.amenity==='school')tags.school_zone='yes';return Number.isFinite(lat)&&Number.isFinite(lon)?[point(lat,lon,tags,'OpenStreetMap')]:[];});
+    featureBounds=area;updateCounts();renderPoints();
+    status('Map features: '+osmData.length+' loaded'+(osmData.length?'':' · none mapped in this area')+'. Imported points retained.');
+  }catch(err){status('Map features unavailable: '+err.message+'. Use Load map features to retry.');}
+  finally{$('loadOSM').disabled=false;featureBusy=false;}
+}
+async function queryOverpass(q){
+  const r=await fetch('https://overpass.private.coffee/api/interpreter?data='+encodeURIComponent(q),{signal:AbortSignal.timeout(35000)});
+  if(!r.ok)throw Error('Data service HTTP '+r.status);
+  const j=await r.json();
+  if(!Array.isArray(j.elements)||j.remark)throw Error('Incomplete map response');
+  return j;
+}
+function scheduleFeatures(){
+  clearTimeout(featureTimer);
+  featureTimer=setTimeout(()=>loadFeatures(false),Math.max(1500,60000-(Date.now()-featureLast)));
+}
+$('loadOSM').onclick=()=>loadFeatures(true);
+map.on('moveend zoomend',scheduleFeatures);
+scheduleFeatures();
 </script>
 </body>
 </html>
