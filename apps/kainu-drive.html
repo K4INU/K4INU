@@ -59,7 +59,7 @@ footer{flex:none;min-height:29px;padding:4px 9px;display:flex;align-items:center
 <div style="display:grid;gap:8px;font-size:12px"><a style="color:#75f6d4" href="https://maxintel.org/police-transparency-portals-alpr-reports-2026.html" target="_blank" rel="noopener noreferrer">Max Intel — portal directory and reports</a><a style="color:#75f6d4" href="https://alprwatch.org/" target="_blank" rel="noopener noreferrer">ALPR Watch — public records and Flock accountability research</a><a style="color:#75f6d4" href="https://www.flock-off.us/" target="_blank" rel="noopener noreferrer">Flock-Off — contracts and procurement records</a><a style="color:#75f6d4" href="https://alpratlas.org/" target="_blank" rel="noopener noreferrer">ALPR Accountability Atlas — research</a><a style="color:#75f6d4" href="https://www.mnprivacy.org/records/" target="_blank" rel="noopener noreferrer">Minnesota Privacy Project — records</a><a style="color:#75f6d4" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">Dataset license</a></div>
 </dialog>
 </main>
-<footer><button id="gps" data-active="false" title="Start or stop live GPS">START GPS</button><span id="status" title="GPS off">GPS OFF</span><span class="version">KAINU DRIVE V5.14</span></footer>
+<footer><button id="gps" data-active="false" title="Start or stop live GPS">START GPS</button><span id="status" title="GPS off">GPS OFF</span><span class="version">KAINU DRIVE V5.16</span></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 'use strict';
@@ -365,10 +365,8 @@ function areaTiles(center){
 }
 const viewSources=[
  {name:'Public schools',category:'school',url:'https://services1.arcgis.com/Ua5sjt3LWTPigjyD/ArcGIS/rest/services/Public_School_Locations_Current/FeatureServer/0/query',where:'1=1',fields:'NAME',label:'NAME',source:'NCES EDGE public school locations (not school-zone boundaries)'},
- {name:'Anoka County traffic signals',category:'signal',url:'https://gis.anokacountymn.gov/anoka_gis/rest/services/Signals/FeatureServer/0/query',where:"TrafficControlType = 'Signal'",fields:'Intersecti',label:'Intersecti',source:'Anoka County Highway GIS',extent:[[44.95,-93.55],[45.46,-92.90]]},
  {name:'Rail crossings',category:'rail',url:'https://services.arcgis.com/xOi1kZaI0eWDREZv/ArcGIS/rest/services/NTAD_Railroad_Grade_Crossings/FeatureServer/0/query',where:'1=1',fields:'street',label:'street',source:'USDOT / FRA'},
- {name:'EV charging',category:'charging',url:'https://services.arcgis.com/xOi1kZaI0eWDREZv/ArcGIS/rest/services/Alternative_Fueling_Stations/FeatureServer/0/query',where:"fuel_type_code = 'ELEC' AND access_code = 'public' AND status_code = 'E'",fields:'station_name',label:'station_name',source:'USDOT / DOE AFDC'},
- {name:'Minneapolis streetlights',category:'street_lamp',url:'https://services.arcgis.com/afSMGVsC7QlRK1kZ/ArcGIS/rest/services/Minneapolis_Owned_Light_Fixtures/FeatureServer/0/query',where:'1=1',fields:'OBJECTID',source:'City of Minneapolis',extent:[[44.85,-93.35],[45.08,-93.19]]}
+ {name:'EV charging',category:'charging',url:'https://services.arcgis.com/xOi1kZaI0eWDREZv/ArcGIS/rest/services/Alternative_Fueling_Stations/FeatureServer/0/query',where:"fuel_type_code = 'ELEC' AND access_code = 'public' AND status_code = 'E'",fields:'station_name',label:'station_name',source:'USDOT / DOE AFDC'}
 ];
 let lastViewKey='',viewGeneration=0,activeRequests=[];
 async function loadFeatures(){
@@ -385,7 +383,37 @@ async function loadFeatures(){
  const sources=viewSources.filter(f=>!f.extent||bounds.intersects(L.latLngBounds(f.extent)));
  const collected=new Map(), reports=[];
  featureMessage('Loading visible area · '+sources.length+' sources');
- await Promise.all(sources.map(async feed=>{
+ const loadTiles=async()=>{
+   if(map.getZoom()<14){reports.push('OSM infrastructure: zoom in to level 14');return;}
+   const c=new AbortController();activeRequests.push(c);const timer=setTimeout(()=>c.abort(),15000);
+   try{
+     async function read(path){const r=await fetch(path,{signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
+     const manifest=await read('drive-infrastructure/manifest.json');
+     if(manifest.step!==0.1||!Array.isArray(manifest.tiles))throw Error('Invalid manifest');
+     const available=new Set(manifest.tiles),keys=[];
+     for(let y=Math.floor(box[1]/.1);y<=Math.floor(box[3]/.1);y++)for(let x=Math.floor(box[0]/.1);x<=Math.floor(box[2]/.1);x++){const k=y+'_'+x;if(available.has(k))keys.push(k);}
+     let count=0,failed=0;
+     for(const k of keys){
+       if(generation!==viewGeneration)return;
+       try{
+         let entry=tileCache.get(k);
+         if(!entry||Date.now()-entry.time>600000){entry={time:Date.now(),data:await read('drive-infrastructure/'+k+'.json')};tileCache.set(k,entry);while(tileCache.size>64)tileCache.delete(tileCache.keys().next().value);}
+         if(generation!==viewGeneration)return;
+         for(const f of entry.data.features||[]){
+           const cat=f.properties?.category;if(!['signal','street_lamp'].includes(cat)||f.geometry?.type!=='Point')continue;
+           const [lon,lat]=f.geometry.coordinates;if(!Number.isFinite(lat)||!Number.isFinite(lon)||!bounds.contains([lat,lon]))continue;
+           const id=cat+':'+lat+':'+lon;if(collected.has(id))continue;
+           collected.set(id,point(lat,lon,f.properties,'© OpenStreetMap contributors (snapshot)',cat));count++;
+         }
+       }catch(e){failed++;}
+     }
+     if(generation!==viewGeneration)return;
+     reports.push('OSM infrastructure: '+count+(failed?' · '+failed+' tiles failed':'')+(!keys.length?' · no published tiles here':''));
+     osmData=[...collected.values()];updateCounts();renderPoints();
+   }catch(e){if(generation===viewGeneration)reports.push('OSM infrastructure unavailable: '+e.message);}
+   finally{clearTimeout(timer);if(generation===viewGeneration)featureMessage(reports.join(' · '));}
+ };
+ await Promise.all([loadTiles(),...sources.map(async feed=>{
    const c=new AbortController();activeRequests.push(c);const timer=setTimeout(()=>c.abort(),15000);
    try{
      const params=new URLSearchParams({where:feed.where,geometry:box.join(','),geometryType:'esriGeometryEnvelope',inSR:'4326',outSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:feed.fields,returnGeometry:'true',f:'geojson',resultRecordCount:'2000'});
@@ -405,7 +433,7 @@ async function loadFeatures(){
      osmData=[...collected.values()];updateCounts();renderPoints();
    }catch(e){if(generation===viewGeneration)reports.push(feed.name+': unavailable ('+e.message+')');}
    finally{clearTimeout(timer);if(generation===viewGeneration)featureMessage(reports.join(' · '));}
- }));
+ })]);
  if(generation===viewGeneration){featureBusy=false;if(!collected.size&&!reports.some(x=>x.includes('unavailable'))){osmData=[];updateCounts();renderPoints();}}
 }
 function scheduleFeatures(){
