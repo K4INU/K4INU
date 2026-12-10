@@ -59,7 +59,7 @@ footer{flex:none;min-height:29px;padding:4px 9px;display:flex;align-items:center
 <div style="display:grid;gap:8px;font-size:12px"><a style="color:#75f6d4" href="https://maxintel.org/police-transparency-portals-alpr-reports-2026.html" target="_blank" rel="noopener noreferrer">Max Intel — portal directory and reports</a><a style="color:#75f6d4" href="https://alprwatch.org/" target="_blank" rel="noopener noreferrer">ALPR Watch — public records and Flock accountability research</a><a style="color:#75f6d4" href="https://www.flock-off.us/" target="_blank" rel="noopener noreferrer">Flock-Off — contracts and procurement records</a><a style="color:#75f6d4" href="https://alpratlas.org/" target="_blank" rel="noopener noreferrer">ALPR Accountability Atlas — research</a><a style="color:#75f6d4" href="https://www.mnprivacy.org/records/" target="_blank" rel="noopener noreferrer">Minnesota Privacy Project — records</a><a style="color:#75f6d4" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">Dataset license</a></div>
 </dialog>
 </main>
-<footer><button id="gps" data-active="false" title="Start or stop live GPS">START GPS</button><span id="status" title="GPS off">GPS OFF</span><span class="version">KAINU DRIVE V5.11</span></footer>
+<footer><button id="gps" data-active="false" title="Start or stop live GPS">START GPS</button><span id="status" title="GPS off">GPS OFF</span><span class="version">KAINU DRIVE V5.12</span></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 'use strict';
@@ -466,7 +466,7 @@ function draw(){
  }
 }
 async function refresh(){
- if(busy)return;busy=true;el('alprRefresh').disabled=true;status.textContent='Requesting published transparency dataset…';
+ if(busy)return;busy=true;el('alprRefresh').disabled=true;status.textContent='Automatically retrieving published transparency records…';
  try{
  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),18000);
  let response;try{response=await fetch('https://maxintel.org/flock-transparency-portals-2026.json',{signal:controller.signal,cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(!Array.isArray(data.rows))throw Error('Unexpected dataset');const seen=new Set();records=data.rows.filter(r=>r&&states.includes(r.state)&&typeof r.jurisdiction==='string'&&typeof r.portal_url==='string'&&!seen.has(r.portal_url)&&seen.add(r.portal_url));stamp=data.collected||'not reported';loaded=true;}finally{clearTimeout(timer);}
@@ -475,6 +475,8 @@ async function refresh(){
  finally{busy=false;el('alprRefresh').disabled=false;}
 }
 el('openAlprResearch').addEventListener('click',()=>{dialog.showModal();if(!loaded)refresh();});
+// Load public agency-level transparency records automatically, without blocking the map.
+refresh();
 el('alprRefresh').addEventListener('click',refresh);select.addEventListener('change',draw);search.addEventListener('input',draw);
 })();
 </script>
