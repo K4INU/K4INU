@@ -59,7 +59,7 @@ footer{flex:none;min-height:29px;padding:4px 9px;display:flex;align-items:center
 <div style="display:grid;gap:8px;font-size:12px"><a style="color:#75f6d4" href="https://maxintel.org/police-transparency-portals-alpr-reports-2026.html" target="_blank" rel="noopener noreferrer">Max Intel — portal directory and reports</a><a style="color:#75f6d4" href="https://www.flock-off.us/" target="_blank" rel="noopener noreferrer">Flock-Off — contracts and procurement records</a><a style="color:#75f6d4" href="https://alpratlas.org/" target="_blank" rel="noopener noreferrer">ALPR Accountability Atlas — research</a><a style="color:#75f6d4" href="https://www.mnprivacy.org/records/" target="_blank" rel="noopener noreferrer">Minnesota Privacy Project — records</a><a style="color:#75f6d4" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">Dataset license</a></div>
 </dialog>
 </main>
-<footer><button id="gps" data-active="false" title="Start or stop live GPS">START GPS</button><span id="status" title="GPS off">GPS OFF</span><span class="version">KAINU DRIVE V5.6</span></footer>
+<footer><button id="gps" data-active="false" title="Start or stop live GPS">START GPS</button><span id="status" title="GPS off">GPS OFF</span><span class="version">KAINU DRIVE V5.7</span></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 'use strict';
@@ -271,7 +271,7 @@ function fix(p){
   $('heading').textContent=Number.isFinite(c.heading)?Math.round(c.heading)+'°':'—';
   if(lastRoadLookupPoint && distanceMeters(lastRoadLookupPoint,loc)>160) setDisplayedLimit(null);
   applySpeedWarning();
-  updateRoadSpeedLimit(c.latitude,c.longitude);
+  // Live speed-limit lookup disabled in offline road-data mode.
   scheduleFeatures();
   if(!featureBusy && !featureLast)status('GPS active · Accuracy ±'+Math.round(c.accuracy)+' m · Speed limit is an estimate; road lookups share coordinates with the public map service');
 }
@@ -365,42 +365,44 @@ function areaTiles(center){
 }
 async function loadFeatures(force=false){
   if(featureBusy)return;
-  if(!position||watch===null||!lastFix||Date.now()-lastFix>60000){featureMessage('Start GPS and wait for a fresh location to load the 20-mile square.');return;}
+  if(!position||watch===null||!lastFix||Date.now()-lastFix>60000){featureMessage('Start GPS to load local road data.');return;}
   const center=position.getLatLng();
   if(!force&&completedArea&&loadedCenter&&distanceMeters([center.lat,center.lng],[loadedCenter.lat,loadedCenter.lng])<3218&&Date.now()-featureLast<600000)return;
-  if(!force&&Date.now()<featureRetryAt)return;
-  featureBusy=true;featureLast=Date.now();completedArea=false;loadedCenter=center;
+  featureBusy=true;featureLast=Date.now();completedArea=false;
   $('loadOSM').disabled=true;$('featureRetry').disabled=true;
-  const tiles=areaTiles(center), collected=new Map();let done=0, failed=0, lastError='';
-  const filters=['node[railway=level_crossing]','node[highway=traffic_signals]','node[highway=street_lamp]','nwr[amenity=charging_station]','nwr[highway=construction]','nwr[hazard]','nwr[amenity=school]','nwr[school_zone]'];
+  async function readJSON(path){
+    const c=new AbortController(), t=setTimeout(()=>c.abort(),10000);
+    try{const r=await fetch(new URL(path,location.href),{signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json();}finally{clearTimeout(t);}
+  }
   try{
-    for(const tile of tiles){
-      if(watch===null){featureMessage('GPS stopped · partial map data retained');break;}
-      const bbox=tile.bounds.map(n=>n.toFixed(5)).join(',');
-      let cached=tileCache.get(bbox), elements;
+    featureMessage('Checking locally hosted road data…');
+    const manifest=await readJSON('drive-data/manifest.json');
+    if(manifest.step!==.25||!Array.isArray(manifest.tiles))throw Error('Invalid dataset manifest');
+    const available=new Set(manifest.tiles), dy=16093.44/111320,dx=dy/Math.max(.1,Math.cos(center.lat*Math.PI/180)), step=manifest.step;
+    const keys=[];
+    for(let y=Math.floor((center.lat-dy)/step);y<=Math.floor((center.lat+dy)/step);y++)for(let x=Math.floor((center.lng-dx)/step);x<=Math.floor((center.lng+dx)/step);x++){const k=y+'_'+x;if(available.has(k))keys.push(k);}
+    if(!keys.length){featureMessage('No published road dataset for this area · import GeoJSON or publish a regional extract.');return;}
+    const collected=new Map();let done=0,failed=0;
+    const allowed=new Set(['signal','street_lamp','rail','construction','charging']);
+    for(const key of keys){
+      if(watch===null)break;
       try{
-        if(!force&&cached&&Date.now()-cached.time<600000)elements=cached.elements;
-        else{
-          featureMessage('20-mile square · loading tile '+(done+failed+1)+' / '+tiles.length);
-          const q='[out:json][timeout:15];('+filters.map(f=>f+'('+bbox+');').join('')+');out center;';
-          const j=await queryOverpass(q,false);elements=j.elements;
-          tileCache.set(bbox,{time:Date.now(),elements});
-          while(tileCache.size>64)tileCache.delete(tileCache.keys().next().value);
-        }
-        for(const e of elements){
-          const lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;
-          if(!Number.isFinite(lat)||!Number.isFinite(lon))continue;
-          const tags={...e.tags};if(tags.amenity==='school')tags.school_zone='yes';
-          collected.set(e.type+':'+e.id,point(lat,lon,tags,'OpenStreetMap'));
+        let entry=tileCache.get(key);
+        if(force||!entry||Date.now()-entry.time>600000){entry={time:Date.now(),data:await readJSON('drive-data/'+key+'.json')};tileCache.set(key,entry);while(tileCache.size>64)tileCache.delete(tileCache.keys().next().value);}
+        for(const f of entry.data.features||[]){
+          if(f.geometry?.type!=='Point'||!allowed.has(f.properties?.category))continue;
+          const [lon,lat]=f.geometry.coordinates||[];
+          if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat-center.lat)>dy||Math.abs(lon-center.lng)>dx)continue;
+          collected.set(f.properties.category+':'+lat+':'+lon,point(lat,lon,f.properties,'OpenStreetMap snapshot',f.properties.category));
         }
         done++;osmData=[...collected.values()];updateCounts();renderPoints();
-        featureMessage('20-mile square · '+done+'/'+tiles.length+' tiles · '+osmData.length+' features');
-      }catch(e){failed++;lastError=e.message;featureMessage('Tile unavailable · '+lastError+' · '+done+' loaded');if(failed>=2)break;}
-      if(done+failed<tiles.length)await new Promise(resolve=>setTimeout(resolve,1500));
+      }catch(e){failed++;}
+      featureMessage('Local data · '+done+'/'+keys.length+' chunks · '+osmData.length+' features'+(failed?' · '+failed+' failed':''));
     }
-    completedArea=done===tiles.length;
-    featureMessage('20-mile square · '+done+'/'+tiles.length+' tiles loaded'+(failed?' · '+failed+' failed ('+lastError+')':'')+' · '+osmData.length+' retained features'+(completedArea?'':' · tap retry'));
-  }finally{featureBusy=false;featureRetryAt=Date.now()+60000;$('loadOSM').disabled=false;$('featureRetry').disabled=false;}
+    completedArea=done===keys.length;loadedCenter=center;
+    featureMessage('Local snapshot · '+done+'/'+keys.length+' chunks · '+osmData.length+' features · '+String(manifest.built||'date unknown').slice(0,10)+(failed?' · retry available':''));
+  }catch(e){featureMessage('Local dataset unavailable ('+e.message+') · import GeoJSON or publish a regional extract.');}
+  finally{featureBusy=false;featureRetryAt=Date.now()+60000;$('loadOSM').disabled=false;$('featureRetry').disabled=false;}
 }
 function scheduleFeatures(){
   if(featureBusy||featureTimer!==null)return;
