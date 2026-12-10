@@ -135,16 +135,24 @@
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <script src="/assets/app.js?v=21f1"></script>
 <script>
-(() => {
-  if(navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1'||navigator.msDoNotTrack==='1'||navigator.doNotTrack==='yes')return;
-  try{if(localStorage.getItem('k4-visit-notifications-v1')==='decline')return;}catch(e){return;}
-  fetch('/service-config.ini',{credentials:'same-origin',cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Configuration unavailable');return r.text();}).then(config=>{
-    const match=config.match(/^endpoint\s*=\s*(https?:\/\/canarytokens\.com\/[^\s]+)$/m);
-    if(!match)return;
-    const url=new URL(match[1]);url.protocol='https:';
-    if(url.hostname!=='canarytokens.com')return;
-    return fetch(url.href,{mode:'no-cors',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',keepalive:true});
-  }).catch(()=>{});
+(async () => {
+  const log=(message)=>console.info('[K4INU security monitoring] '+message);
+  log('Homepage integration initialized');
+  if(navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1'||navigator.msDoNotTrack==='1'||navigator.doNotTrack==='yes'){log('Skipped: browser privacy preference');return;}
+  try{if(localStorage.getItem('k4-visit-notifications-v1')==='decline'){log('Skipped: saved privacy preference');return;}}catch(e){log('Skipped: privacy preference storage unavailable');return;}
+  try{
+    const response=await fetch('/service-config.ini',{credentials:'same-origin',cache:'no-store'});
+    if(!response.ok)throw Error('Configuration HTTP '+response.status);
+    const config=await response.text();
+    const line=config.split(/\r?\n/).find(l=>/^\s*endpoint\s*=/.test(l));
+    if(!line)throw Error('Endpoint missing');
+    const url=new URL(line.slice(line.indexOf('=')+1).trim());
+    if(url.hostname!=='canarytokens.com'||!['http:','https:'].includes(url.protocol))throw Error('Unexpected endpoint');
+    url.protocol='https:';
+    log('Configuration loaded; requesting HTTPS monitoring endpoint');
+    await fetch(url.href,{mode:'no-cors',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',keepalive:true});
+    log('Browser request completed; opaque response does not confirm alert delivery');
+  }catch(e){console.warn('[K4INU security monitoring] '+e.message);}
 })();
 </script>
 </body>
