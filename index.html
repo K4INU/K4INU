@@ -134,35 +134,5 @@
 
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <script src="/assets/app.js?v=21f1"></script>
-<aside id="visitMonitoringNotice" aria-label="Visitor monitoring notice" style="position:fixed;z-index:2147483647;right:12px;bottom:64px;max-width:min(360px,calc(100vw - 24px));padding:10px 12px;background:#07110f;color:#d1e9df;border:1px solid #427968;border-radius:6px;font:12px/1.45 system-ui;box-shadow:0 4px 16px #0008">
-  <strong style="color:#8cf5cf">SITE MONITORING</strong>
-  <p style="margin:5px 0">This homepage uses Canarytokens to notify the site operator of visits. If enabled, the external service receives your IP address and standard request metadata. No account details or GPS coordinates are sent.</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="visitAllow" type="button">Enable visit notifications</button><button id="visitDecline" type="button">Decline</button></div>
-  <a href="https://canarytokens.org/" target="_blank" rel="noopener noreferrer" style="color:#8cf5cf">About Canarytokens</a>
-</aside>
-<button id="visitSettings" type="button" hidden style="position:fixed;z-index:1000;right:12px;bottom:64px;background:#07110f;color:#8cf5cf;border:1px solid #427968;padding:5px 8px;font:11px system-ui">Visit privacy settings</button>
-<script>
-(() => {
-  const notice=document.getElementById('visitMonitoringNotice');
-  const settings=document.getElementById('visitSettings');
-  const key='k4-visit-notifications-v1';
-  let sent=false;
-  const get=()=>{try{return localStorage.getItem(key)}catch{return null}};
-  function save(value){try{localStorage.setItem(key,value)}catch{}}
-  function notify(){
-    if(sent)return;
-    sent=true;
-    // No identifying query parameters or referrer are added.
-    fetch("https://canarytokens.com/traffic/images/stuff/or5f29af64uuq4kgcfkezo3ls/index.html",{mode:'no-cors',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',keepalive:true}).catch(()=>{});
-  }
-  function close(){notice.hidden=true;notice.style.display='none';settings.hidden=false;}
-  document.getElementById('visitAllow').onclick=()=>{save('allow');notify();close();};
-  document.getElementById('visitDecline').onclick=()=>{save('decline');close();};
-  settings.onclick=()=>{notice.hidden=false;notice.style.display='block';settings.hidden=true;};
-  const choice=get();
-  if(choice==='allow'){notify();close();}
-  else if(choice==='decline'){close();}
-})();
-</script>
 </body>
 </html>
