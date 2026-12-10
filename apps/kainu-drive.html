@@ -30,7 +30,7 @@ footer{flex:none;min-height:29px;padding:4px 9px;display:flex;align-items:center
 </header>
 <main id="map-shell">
   <div id="map" class="night" aria-label="Street map"></div>
-<div id="featureHUD" style="position:absolute;z-index:650;top:10px;left:10px;max-width:min(75%,420px);background:#101422ed;border:1px solid #75f6d4;border-radius:6px;padding:8px;color:#f4f4fa;font-size:12px;box-shadow:0 2px 8px #0008"><strong id="featureState" role="status">Initializing map data…</strong><div id="featureVisible" style="color:#a9afca;margin:4px 0">0 visible points</div><button id="featureRetry">Load / retry</button> <button id="featureZoom">Zoom in</button></div>
+<div id="featureHUD" style="position:absolute;z-index:650;top:10px;left:10px;max-width:min(75%,420px);pointer-events:none;background:#101422ed;border:1px solid #75f6d4;border-radius:6px;padding:8px;color:#f4f4fa;font-size:12px;box-shadow:0 2px 8px #0008"><strong id="featureState" role="status">Initializing map data…</strong><div id="featureVisible" style="color:#a9afca;margin:4px 0">0 visible points</div></div>
   <div id="compass" class="corner" title="North is up" aria-label="North is up">N</div>
   <button id="filterToggle" class="corner" aria-label="Map filters and settings" title="Map filters and settings" aria-controls="filters" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2.5" fill="#101422"/><circle cx="15" cy="12" r="2.5" fill="#101422"/><circle cx="8" cy="18" r="2.5" fill="#101422"/></svg></button>
   <section id="filters" aria-label="Map filters and settings" hidden>
@@ -39,8 +39,8 @@ footer{flex:none;min-height:29px;padding:4px 9px;display:flex;align-items:center
     <div class="panel-caption">MAP CONTROLS</div>
     <div class="panel-actions">
       <button id="follow" aria-pressed="true">Follow GPS</button><button id="night" aria-pressed="true">Dark map</button>
-      <button id="layer" aria-pressed="true">Points on</button><button id="loadOSM">Load map features</button>
-      <button id="zoomIn" aria-label="Zoom in">+ Zoom</button><button id="zoomOut" aria-label="Zoom out">− Zoom</button>
+      <button id="layer" aria-pressed="true">Points on</button>
+      
     </div>
     <button id="openAlprResearch" style="width:100%;margin-top:10px">US ALPR TRANSPARENCY</button>
     <div class="panel-caption">IMPORT DATA</div>
@@ -59,7 +59,7 @@ footer{flex:none;min-height:29px;padding:4px 9px;display:flex;align-items:center
 <div style="display:grid;gap:8px;font-size:12px"><a style="color:#75f6d4" href="https://maxintel.org/police-transparency-portals-alpr-reports-2026.html" target="_blank" rel="noopener noreferrer">Max Intel — portal directory and reports</a><a style="color:#75f6d4" href="https://www.flock-off.us/" target="_blank" rel="noopener noreferrer">Flock-Off — contracts and procurement records</a><a style="color:#75f6d4" href="https://alpratlas.org/" target="_blank" rel="noopener noreferrer">ALPR Accountability Atlas — research</a><a style="color:#75f6d4" href="https://www.mnprivacy.org/records/" target="_blank" rel="noopener noreferrer">Minnesota Privacy Project — records</a><a style="color:#75f6d4" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">Dataset license</a></div>
 </dialog>
 </main>
-<footer><button id="gps" data-active="false" title="Start or stop live GPS">START GPS</button><span id="status" title="GPS off">GPS OFF</span><span class="version">KAINU DRIVE V5.7</span></footer>
+<footer><button id="gps" data-active="false" title="Start or stop live GPS">START GPS</button><span id="status" title="GPS off">GPS OFF</span><span class="version">KAINU DRIVE V5.8</span></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 'use strict';
@@ -76,7 +76,7 @@ const map=L.map('map',{zoomControl:false}).setView([39.5,-98.35],4);
 const osmAttr='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const darkTiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:osmAttr}).addTo(map);
 const lightTiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:osmAttr});
-$('zoomIn').onclick=()=>map.zoomIn();$('zoomOut').onclick=()=>map.zoomOut();
+
 const points=L.layerGroup().addTo(map);
 let data=[],osmData=[],watch=null,follow=true,show=true,position=null,accuracy=null,lastFix=0,lastSpeedMph=null;
 let currentLimit=null,lastRoadLookupAt=0,lastRoadLookupPoint=null,lastLimitSource='',roadPending=false;
@@ -369,7 +369,7 @@ async function loadFeatures(force=false){
   const center=position.getLatLng();
   if(!force&&completedArea&&loadedCenter&&distanceMeters([center.lat,center.lng],[loadedCenter.lat,loadedCenter.lng])<3218&&Date.now()-featureLast<600000)return;
   featureBusy=true;featureLast=Date.now();completedArea=false;
-  $('loadOSM').disabled=true;$('featureRetry').disabled=true;
+  
   async function readJSON(path){
     const c=new AbortController(), t=setTimeout(()=>c.abort(),10000);
     try{const r=await fetch(new URL(path,location.href),{signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json();}finally{clearTimeout(t);}
@@ -400,16 +400,16 @@ async function loadFeatures(force=false){
       featureMessage('Local data · '+done+'/'+keys.length+' chunks · '+osmData.length+' features'+(failed?' · '+failed+' failed':''));
     }
     completedArea=done===keys.length;loadedCenter=center;
-    featureMessage('Local snapshot · '+done+'/'+keys.length+' chunks · '+osmData.length+' features · '+String(manifest.built||'date unknown').slice(0,10)+(failed?' · retry available':''));
-  }catch(e){featureMessage('Local dataset unavailable ('+e.message+') · import GeoJSON or publish a regional extract.');}
-  finally{featureBusy=false;featureRetryAt=Date.now()+60000;$('loadOSM').disabled=false;$('featureRetry').disabled=false;}
+    featureMessage('Local snapshot · '+done+'/'+keys.length+' chunks · '+osmData.length+' features · '+String(manifest.built||'date unknown').slice(0,10)+(failed?' · partial data':''));
+  }catch(e){featureMessage('Road dataset not published yet ('+e.message+').');}
+  finally{featureBusy=false;featureRetryAt=Date.now()+60000;}
 }
 function scheduleFeatures(){
   if(featureBusy||featureTimer!==null)return;
   featureTimer=setTimeout(()=>{featureTimer=null;loadFeatures(false);},Math.max(900,featureRetryAt-Date.now()));
 }
-$('loadOSM').onclick=$('featureRetry').onclick=()=>loadFeatures(true);
-$('featureZoom').onclick=()=>map.setZoom(Math.max(15,map.getZoom()+1));
+
+
 map.on('moveend zoomend',scheduleFeatures);
 updateCounts();renderPoints();scheduleFeatures();
 </script>
