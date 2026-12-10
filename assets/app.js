@@ -747,14 +747,14 @@
       <div class="about-grid">
         <aside class="id-card">
           <div class="id-avatar"><img data-profile-image src="/assets/profile.jpg?v=13" alt="Kainu profile" /><span hidden>K4</span></div>
-          <dl><dt>HANDLE</dt><dd>Kainu</dd><dt>ROLE</dt><dd>Security Professional</dd><dt>FOCUS</dt><dd>DFIR / IR</dd><dt>STATUS</dt><dd>Building useful things</dd></dl>
+          <dl><dt>HANDLE</dt><dd>Kainu</dd><dt>ROLE</dt><dd>Security Professional</dd><dt>FOCUS</dt><dd>DFIR / TI</dd><dt>STATUS</dt><dd>Building useful things</dd></dl>
         </aside>
         <div>
           <h2>Hi, I’m Kainu.</h2>
           <p>I work across <strong>Incident Response, Digital Forensics, Threat Management</strong>, and adjacent security work.</p>
           <p>I like writing scripts that augment and simplify time-consuming tasks. The point is practical utility: remove friction, automate the boring pieces, and leave more time for investigation.</p>
           <h3>AREAS OF INTEREST</h3>
-          <div class="skill-list"><span>INCIDENT RESPONSE</span><span>DIGITAL FORENSICS</span><span>THREAT HUNTING</span><span>THREAT INTEL</span><span>PYTHON</span><span>AUTOMATION</span></div>
+          <div class="skill-list"><span>INCIDENT RESPONSE</span><span>DIGITAL FORENSICS</span><span>THREAT HUNTING</span><span>THREAT INTEL</span><span>PYTHON</span><span>POWERSHELL</span><span>AUTOMATION</span></div>
           <h3>COMMUNITY / DEF CON</h3>
           <button class="about-credential" data-open="credentials"><strong>DEF CON SOC GOON</strong><span>+</span><strong>DC33 + DC34 SPEAKER</strong><small>Blue Team Village CTF · DC32–34 · Threat Hunting 101 · Ham Radio Village Fox DC34 →</small></button>
           <h3>LINK</h3>
