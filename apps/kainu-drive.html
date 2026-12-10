@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kainu Drive | GPS HUD</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<style>
+:root{color-scheme:dark;--pink:#ff83c4;--mint:#75f6d4;--ink:#101422;--muted:#a9afca;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--ink);color:#f4f4fa}
+*{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{flex:none;display:flex;align-items:stretch;gap:8px;padding:10px 12px;background:linear-gradient(110deg,#2b193b,#151b2b 55%,#102b30);border-bottom:2px solid var(--pink);z-index:500;min-height:76px}
+h1{flex:1;align-self:center;margin:0;min-width:0;font-family:Impact,'Arial Black',system-ui,sans-serif;font-style:italic;letter-spacing:-1px;font-weight:900;font-size:clamp(22px,3.8vw,40px);line-height:1.02;color:var(--pink);white-space:nowrap}h1 span{color:var(--mint)}h1 small{display:block;font:600 9px/1.8 system-ui;letter-spacing:2.5px;color:var(--muted);margin-top:4px}
+.metric{background:#101422;border:1px solid #594260;border-radius:5px;min-width:clamp(98px,17vw,190px);padding:7px 11px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}.metric .small{font-size:clamp(8px,1.2vw,11px);letter-spacing:.5px;font-weight:600;color:#bcb6d0;white-space:nowrap}.metric strong{font-variant-numeric:tabular-nums;font-weight:900;letter-spacing:-1px;line-height:1.06;white-space:nowrap;font-size:clamp(27px,4.1vw,48px)}#speedMetric strong{color:var(--mint)}#limitMetric{border-color:var(--pink)}#limitMetric strong{color:#fff}.unit{font-size:.37em;letter-spacing:0;font-weight:750;margin-left:3px}#speedLimit small{display:none}.metric.alert{border-color:#ff657a;animation:flashWarn 1s step-end infinite}#speedMetric.alert strong{color:#fff}@keyframes flashWarn{0%,49%{background:#36162b}50%,100%{background:#88253d}}
+#map-shell{flex:1;min-height:0;position:relative;margin:5px 5px 0;isolation:isolate;background:#171e2c}#map{position:absolute;inset:0;background:#171e2c;z-index:0}.night .leaflet-tile-pane{filter:brightness(.91) sepia(.17) hue-rotate(177deg) saturate(.72)}.leaflet-container{background:#171e2c}.leaflet-control-attribution{background:#101422df!important;color:#a9afca;font-size:10px}.leaflet-control-attribution a{color:#82e6d4}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#161b2d;color:#f4efff}
+.corner{position:absolute;z-index:600;display:grid;place-items:center;background:#101422ed;border:1px solid var(--mint);color:var(--mint);box-shadow:0 2px 10px #0007;border-radius:6px}#compass{top:12px;right:12px;width:32px;height:32px;border-radius:50%;font-size:13px;font-weight:800;pointer-events:none}#filterToggle{right:12px;bottom:28px;width:42px;height:42px;padding:9px;border-color:var(--pink);color:var(--pink)}#filterToggle[aria-expanded=true]{background:#342036}#filterToggle svg{width:22px;height:22px}
+button,.upload,select{font:inherit;background:#171b30;border:1px solid #4c4764;border-radius:5px;padding:9px 11px;color:#f3eaf6;cursor:pointer;font-size:13px;font-weight:650}button[aria-pressed=true]{border-color:var(--mint);color:var(--mint);background:#154039}button:hover,.upload:hover{border-color:var(--pink)}button:focus-visible,.upload:focus-within,select:focus-visible{outline:2px solid var(--mint);outline-offset:2px}button:disabled{opacity:.55;cursor:wait}[hidden]{display:none!important}
+#filters{position:absolute;z-index:700;right:12px;bottom:80px;width:min(370px,calc(100% - 24px));max-height:calc(100% - 92px);overflow:auto;overscroll-behavior:contain;background:#111626f7;border:1px solid #78516e;border-radius:8px;padding:14px;box-shadow:0 10px 32px #000b;scrollbar-color:#78516e #111626}.panel-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.panel-header h2{font-size:14px;letter-spacing:1.4px;color:var(--pink);margin:0}.panel-header button{padding:5px 9px;font-size:18px;line-height:1}.panel-caption{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:1.2px;margin:14px 0 7px}.chips{display:grid;grid-template-columns:1fr;gap:4px}.chip{display:flex;align-items:center;gap:8px;border:1px solid #30374d;border-radius:5px;padding:6px 8px;font-size:12px;cursor:pointer;background:#1a2033}.chip input{margin-left:auto;order:3;accent-color:var(--mint);width:17px;height:17px}.dot{width:23px;height:23px;flex:none;display:grid;place-items:center;border-radius:5px;border:1px solid currentColor}.dot svg{width:17px;height:17px}.panel-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}.panel-actions .wide{grid-column:1/-1}.upload{text-align:center;display:block}.import-select{width:100%;max-width:none}.hint{font-size:11px;line-height:1.5;color:var(--muted);margin:10px 0 0}.panel-stats{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);border-top:1px solid #30374d;padding-top:9px;margin-top:12px}.panel-stats strong{color:#fff}.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.marker-symbol{background:none;border:0}.marker-symbol span{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border:1.6px solid currentColor;background:#101422!important;border-radius:5px;box-shadow:0 2px 6px #0009}.marker-symbol svg{width:20px;height:20px}.gps-arrow{background:none;border:0;filter:drop-shadow(0 0 4px #6bf8db80)}.gps-arrow svg{width:40px;height:40px}
+footer{flex:none;min-height:29px;padding:4px 9px;display:flex;align-items:center;gap:8px;background:#101422;color:var(--muted);font-size:10px;letter-spacing:.3px}#gps{border:0;background:none;color:var(--mint);padding:4px 3px;font-size:10px;letter-spacing:.7px;white-space:nowrap;display:flex;align-items:center;gap:5px}#gps:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#81879d}#gps[data-active=true]:before{background:var(--mint);box-shadow:0 0 5px var(--mint)}#status{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted)}.version{margin-left:auto;white-space:nowrap;font-size:10px;letter-spacing:1px}
+@media(max-width:500px){header{min-height:57px;padding:6px;gap:5px}h1{font-size:clamp(17px,5vw,26px)}h1 small{font-size:7px;letter-spacing:1px;margin-top:2px}.metric{min-width:84px;padding:5px 7px}.metric strong{font-size:27px}.metric .small{font-size:8px;letter-spacing:0}#map-shell{margin:4px 4px 0}#status{font-size:9px}.version{font-size:8px}#compass{right:8px;top:8px}#filterToggle{right:8px}.panel-actions button{font-size:12px}}
+@media(max-height:450px){header{min-height:57px;padding:5px 8px}.metric strong{font-size:28px}#filters{max-height:calc(100% - 55px);bottom:52px}#filterToggle{bottom:20px;width:32px;height:32px;padding:6px}}
+@media(prefers-reduced-motion:reduce){.metric.alert{animation:none;background:#88253d}}
+</style>
+</head>
+<body>
+<header>
+  <h1>KAINU<span> DRIVE</span><small>LIVE MAP / GPS HUD</small></h1>
+  <div class="metric" id="speedMetric"><span class="small">CURRENT SPEED</span><strong id="speed">—<span class="unit">MPH</span></strong></div>
+  <div class="metric" id="limitMetric" title="Estimated from nearby mapped roads. Obey posted signs."><span class="small">SPEED LIMIT · EST.</span><strong id="speedLimit">—<span class="unit">MPH</span></strong></div>
+</header>
+<main id="map-shell">
+  <div id="map" class="night" aria-label="Street map"></div>
+  <div id="compass" class="corner" title="North is up" aria-label="North is up">N</div>
+  <button id="filterToggle" class="corner" aria-label="Map filters and settings" title="Map filters and settings" aria-controls="filters" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2.5" fill="#101422"/><circle cx="15" cy="12" r="2.5" fill="#101422"/><circle cx="8" cy="18" r="2.5" fill="#101422"/></svg></button>
+  <section id="filters" aria-label="Map filters and settings" hidden>
+    <div class="panel-header"><h2>MAP FILTERS</h2><button id="closeFilters" aria-label="Close filters">×</button></div>
+    <div id="chips" class="chips"></div>
+    <div class="panel-caption">MAP CONTROLS</div>
+    <div class="panel-actions">
+      <button id="follow" aria-pressed="true">Follow GPS</button><button id="night" aria-pressed="true">Dark map</button>
+      <button id="layer" aria-pressed="true">Points on</button><button id="loadOSM">Load map features</button>
+      <button id="zoomIn" aria-label="Zoom in">+ Zoom</button><button id="zoomOut" aria-label="Zoom out">− Zoom</button>
+    </div>
+    <div class="panel-caption">IMPORT DATA</div>
+    <div class="panel-actions"><select id="category" class="import-select wide" aria-label="Import category"><option value="auto">Auto-detect category</option></select><label class="upload wide">Import GeoJSON<input class="sr" id="file" type="file" multiple accept=".geojson,.json,application/geo+json,application/json"></label></div>
+    <div class="panel-stats"><span>Heading <strong id="heading">—</strong></span><span>Map points <strong id="count">0</strong></span></div>
+    <p id="detailStatus" class="hint" role="status">GPS off. Import datasets or zoom in and load map features.</p>
+    <p class="hint">Mapped speed limits are estimates; obey posted signs. Map features may be incomplete or outdated. GPS road lookups share coordinates with the public map service. Adjust settings while parked.</p>
+  </section>
+</main>
+<footer><button id="gps" data-active="false" title="Start or stop live GPS">START GPS</button><span id="status" title="GPS off">GPS OFF</span><span class="version">KAINU DRIVE V5</span></footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), status=s=>{ $('detailStatus').textContent=s; $('status').title=s; $('status').textContent=s.startsWith('GPS active')?s.split(' · ')[1]||'GPS active':s; };
+function filterPanel(open){$('filters').hidden=!open;$('filterToggle').setAttribute('aria-expanded',String(open));if(open)$('closeFilters').focus();else $('filterToggle').focus();}
+$('filterToggle').onclick=()=>filterPanel($('filters').hidden);
+$('closeFilters').onclick=()=>filterPanel(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('filters').hidden)filterPanel(false);});
+document.addEventListener('pointerdown',e=>{if(!$('filters').hidden&&!$('filters').contains(e.target)&&!$('filterToggle').contains(e.target))filterPanel(false);});
+function displayMPH(id,value){const target=$(id);target.textContent=Number.isFinite(value)?String(value):'—';const unit=document.createElement('span');unit.className='unit';unit.textContent='MPH';target.append(unit);}
+
+if(!window.L){status('Map library could not load. Check your internet connection.');throw Error('Leaflet unavailable');}
+const map=L.map('map',{zoomControl:false}).setView([39.5,-98.35],4);
+const osmAttr='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const darkTiles=L.tileLayer('https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',{maxZoom:19,attribution:osmAttr+' &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);
+const lightTiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:osmAttr});
+$('zoomIn').onclick=()=>map.zoomIn();$('zoomOut').onclick=()=>map.zoomOut();
+const points=L.layerGroup().addTo(map);
+let data=[],osmData=[],watch=null,follow=true,show=true,position=null,accuracy=null,lastFix=0,lastSpeedMph=null;
+let currentLimit=null,lastRoadLookupAt=0,lastRoadLookupPoint=null,lastLimitSource='',roadPending=false;
+
+function pressed(id,v){$(id).setAttribute('aria-pressed',String(v));}
+
+const categories={
+  alpr:{label:'Flock / ALPR',color:'#e5a33d'},
+  rail:{label:'Railroad crossings',color:'#a78bfa'},
+  speed_camera:{label:'Fixed speed cameras',color:'#ef6262'},
+  speed_trap:{label:'Reported speed traps',color:'#60a5fa'},
+  construction:{label:'Construction',color:'#f59e0b'},
+  signal:{label:'Traffic signals',color:'#e87979'},
+  red_light:{label:'Red-light cameras',color:'#fb7185'},
+  hazard:{label:'Hazards / accidents',color:'#facc15'},
+  school:{label:'School zones',color:'#4ade80'},
+  speed_limit:{label:'Speed limits',color:'#cbd5e1'},
+  charging:{label:'EV charging',color:'#2dd4bf'},
+  other:{label:'Other points',color:'#a3a3a3'}
+};
+const iconPaths={"alpr": "<path d=\"M3 15c4-1 5-5 8-6l3-4 1 4 4-1 3 2-4 2c-1 5-5 7-9 7H3l4-4z\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17\" cy=\"10\" r=\".8\" fill=\"#101422\" stroke=\"none\"/>", "rail": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"15\" rx=\"4\"/><path d=\"M5 10h14M9 3v7M8 18l-3 4m11-4 3 4M8 21h8\"/><circle cx=\"9\" cy=\"14\" r=\"1\"/><circle cx=\"15\" cy=\"14\" r=\"1\"/>", "speed_camera": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"13\" rx=\"2\"/><circle cx=\"12\" cy=\"12.5\" r=\"4\"/><path d=\"M7 6l2-3h6l2 3M17 9h1\"/>", "speed_trap": "<path d=\"M4 16v-5l3-5h10l3 5v5M3 16h18M6 16v3m12-3v3M4 11h16M10 3h4v3\"/><path d=\"M7 13h1m8 0h1\"/>", "construction": "<path d=\"M3 21h18M5 21L10 3h4l5 18M8 10h8M6 16h12\"/>", "signal": "<rect x=\"7\" y=\"2\" width=\"10\" height=\"20\" rx=\"3\"/><circle cx=\"12\" cy=\"6\" r=\"1.8\" fill=\"#fb7185\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"1.8\" fill=\"#facc15\" stroke=\"none\"/><circle cx=\"12\" cy=\"18\" r=\"1.8\" fill=\"#4ade80\" stroke=\"none\"/>", "red_light": "<rect x=\"3\" y=\"7\" width=\"15\" height=\"12\" rx=\"2\"/><path d=\"M18 11l4-2v8l-4-2M8 7l2-3h4l2 3\"/><circle cx=\"10.5\" cy=\"13\" r=\"3\"/>", "hazard": "<path d=\"M12 3L2 21h20L12 3z\"/><path d=\"M12 9v5m0 3v.5\"/>", "school": "<path d=\"M3 10l9-6 9 6-9 6-9-6zM6 12v5c4 4 8 4 12 0v-5M21 10v7\"/>", "speed_limit": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M6 14a6 6 0 0 1 12 0M12 14l3-5M12 18h.01\"/>", "charging": "<path d=\"M13 2L4 14h7l-1 8 10-12h-7l1-8z\"/>", "other": "<path d=\"M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>"};
+function symbol(key){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(iconPaths[key]||iconPaths.other)+'</svg>';}
+const enabled=new Set(Object.keys(categories));
+for(const [key,c] of Object.entries(categories)){
+  const l=document.createElement('label');l.className='chip';
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.onchange=()=>{cb.checked?enabled.add(key):enabled.delete(key);renderPoints();};
+  const d=document.createElement('span');d.className='dot';d.style.color=c.color;d.style.background='#101422';d.innerHTML=symbol(key);
+  const t=document.createElement('span');t.id='n-'+key;t.textContent=c.label;
+  l.append(cb,d,t);$('chips').append(l);
+  const o=document.createElement('option');o.value=key;o.textContent=c.label;$('category').append(o);
+}
+
+function classify(p){
+  const explicit=String(p.category||p.kind||p.type||'').toLowerCase().replace(/[ -]+/g,'_');
+  if(categories[explicit])return explicit;
+  const txt=[p.name,p.brand,p.operator,p.surveillance_type,p['surveillance:type'],p.camera_type,p.enforcement,p.category,p.type,p.kind].filter(Boolean).join(' ').toLowerCase();
+  if(/flock|alpr|anpr|license plate|licence plate/.test(txt))return 'alpr';
+  if(p.railway==='level_crossing'||/railroad crossing|railway crossing|grade crossing/.test(txt))return 'rail';
+  if(/speed trap|speed_trap|mobile enforcement/.test(txt))return 'speed_trap';
+  if(p.highway==='speed_camera'||/speed camera|speed_camera/.test(txt))return 'speed_camera';
+  if(/red.light/.test(txt)||p.enforcement==='traffic_signals')return 'red_light';
+  if(p.highway==='traffic_signals')return 'signal';
+  if(p.highway==='construction'||p.construction||/construction|roadwork/.test(txt))return 'construction';
+  if(p.hazard||/hazard|accident|crash/.test(txt))return 'hazard';
+  if(p.amenity==='charging_station'||/charging station/.test(txt))return 'charging';
+  if(p.school_zone||/school.zone/.test(txt))return 'school';
+  if(p.maxspeed||/speed.limit/.test(txt))return 'speed_limit';
+  return 'other';
+}
+
+function point(lat,lon,p,source,override='auto'){
+  const category=override==='auto'?classify(p):override;
+  return {
+    lat,lon,category,
+    name:String(p.name||p.brand||p.operator||categories[category].label).slice(0,200),
+    source:String(p.source||source).slice(0,200),
+    date:String(p.reported_at||p.updated_at||p.date||'').slice(0,100),
+    limit:String(p.maxspeed||p.speed_limit||'').slice(0,50)
+  };
+}
+
+function updateCounts(){
+  const counts={};
+  for(const p of [...data,...osmData])counts[p.category]=(counts[p.category]||0)+1;
+  for(const [key,c] of Object.entries(categories))$('n-'+key).textContent=c.label+' ('+(counts[key]||0)+')';
+  $('count').textContent=(data.length+osmData.length).toLocaleString();
+}
+
+function renderPoints(){
+  points.clearLayers();
+  if(!show||map.getZoom()<10)return;
+  const b=map.getBounds().pad(.1);
+  for(const p of [...data,...osmData]){
+    if(!enabled.has(p.category)||!b.contains([p.lat,p.lon]))continue;
+    const c=categories[p.category];
+    const marker=L.divIcon({className:'marker-symbol',html:'<span style="color:'+c.color+'">'+symbol(p.category)+'</span>',iconSize:[28,28],iconAnchor:[14,14]});
+    const m=L.marker([p.lat,p.lon],{icon:marker});
+    const popup=document.createElement('div');
+    const title=document.createElement('strong');title.textContent=p.name;
+    popup.append(title,document.createElement('br'),document.createTextNode(c.label+' · '+(p.category==='speed_trap'?'Unverified report; not live police location':'Mapped point; not live verified')));
+    for(const line of [p.source?'Source: '+p.source:'',p.date?'Reported/updated: '+p.date:'',p.limit?'Imported speed limit: '+p.limit+' (obey posted signs)':'']) if(line) popup.append(document.createElement('br'),document.createTextNode(line));
+    m.bindPopup(popup).addTo(points);
+  }
+}
+
+map.on('moveend zoomend',renderPoints);
+map.on('dragstart',()=>{follow=false;pressed('follow',false);});
+$('follow').onclick=()=>{follow=!follow;pressed('follow',follow);if(follow&&position)map.setView(position.getLatLng(),Math.max(map.getZoom(),15));};
+$('layer').onclick=()=>{show=!show;pressed('layer',show);$('layer').textContent=show?'Points on':'Points off';renderPoints();};
+$('night').onclick=()=>{const on=$('map').classList.toggle('night');map.removeLayer(on?lightTiles:darkTiles);(on?darkTiles:lightTiles).addTo(map);pressed('night',on);};
+
+function parseMaxspeed(value){
+  if(value==null) return null;
+  const raw=String(value).trim().toLowerCase();
+  if(!raw) return null;
+  if(/signals|none|variable|walk|unknown/.test(raw)) return null;
+  const num=raw.match(/\d+(?:\.\d+)?/);
+  if(!num) return null;
+  let v=parseFloat(num[0]);
+  if(!Number.isFinite(v)) return null;
+  if(!/^\d+(?:\.\d+)?(?:\s*(?:mph|km\/h|kph))?$/.test(raw)) return null;
+  if(!/mph/.test(raw)) v*=0.621371;
+  return Math.round(v);
+}
+
+function setDisplayedLimit(limit,source=''){
+  currentLimit=Number.isFinite(limit)?Math.round(limit):null;
+  lastLimitSource=source||'';
+  displayMPH('speedLimit',currentLimit);
+  $('limitMetric').title=currentLimit!==null?'Estimated limit: '+lastLimitSource+'. Obey posted signs.':'Mapped speed limit unavailable. Obey posted signs.';
+  applySpeedWarning();
+}
+
+function applySpeedWarning(){
+  const alert=Number.isFinite(lastSpeedMph) && Number.isFinite(currentLimit) && lastSpeedMph>currentLimit;
+  $('speedMetric').classList.toggle('alert',alert);
+  $('limitMetric').classList.toggle('alert',alert);
+}
+
+function distanceMeters(a,b){
+  const R=6371000,lat1=a[0]*Math.PI/180,lat2=b[0]*Math.PI/180,dLat=(b[0]-a[0])*Math.PI/180,dLon=(b[1]-a[1])*Math.PI/180;
+  const x=dLon*Math.cos((lat1+lat2)/2), y=dLat;
+  return Math.sqrt(x*x+y*y)*R;
+}
+
+function pointSegDistanceMeters(p,a,b){
+  const latScale=111320;
+  const midLat=((a[0]+b[0]+p[0])/3)*Math.PI/180;
+  const lonScale=Math.cos(midLat)*111320;
+  const px=0, py=0;
+  const ax=(a[1]-p[1])*lonScale, ay=(a[0]-p[0])*latScale;
+  const bx=(b[1]-p[1])*lonScale, by=(b[0]-p[0])*latScale;
+  const abx=bx-ax, aby=by-ay;
+  const denom=abx*abx+aby*aby;
+  let t=0;
+  if(denom>0) t=Math.max(0,Math.min(1,-(ax*abx+ay*aby)/denom));
+  const x=ax+t*abx, y=ay+t*aby;
+  return Math.sqrt((x-px)*(x-px)+(y-py)*(y-py));
+}
+
+async function updateRoadSpeedLimit(lat,lon){
+  const now=Date.now();
+  if(roadPending || now-lastRoadLookupAt<12000) return;
+  if(lastRoadLookupPoint && distanceMeters(lastRoadLookupPoint,[lat,lon])<100 && now-lastRoadLookupAt<60000) return;
+  lastRoadLookupAt=now;lastRoadLookupPoint=[lat,lon];roadPending=true;setDisplayedLimit(null);
+  try{
+    const q='[out:json][timeout:15];way(around:120,'+lat+','+lon+')[highway][maxspeed];out tags geom;';
+    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})});
+    if(!r.ok) throw Error('HTTP '+r.status);
+    const j=await r.json();
+    if(!Array.isArray(j.elements) || !j.elements.length){setDisplayedLimit(null);return;}
+    let best=null;
+    for(const e of j.elements){
+      const limit=parseMaxspeed(e.tags?.maxspeed);
+      const geom=e.geometry;
+      if(!limit || !Array.isArray(geom) || geom.length<2) continue;
+      let min=Infinity;
+      for(let i=1;i<geom.length;i++){
+        const a=[geom[i-1].lat,geom[i-1].lon], b=[geom[i].lat,geom[i].lon];
+        min=Math.min(min,pointSegDistanceMeters([lat,lon],a,b));
+      }
+      if(!best || min<best.distance) best={distance:min,limit,name:e.tags?.name||e.tags?.ref||'Nearby road'};
+    }
+    if(watch!==null && lastFix && Date.now()-lastFix<20000 && position && distanceMeters([lat,lon],[position.getLatLng().lat,position.getLatLng().lng])<160 && best && best.distance<35) setDisplayedLimit(best.limit,best.name);
+    else setDisplayedLimit(null);
+  }catch(err){
+    console.warn('Road speed lookup failed',err);
+    setDisplayedLimit(null);
+  }finally{roadPending=false;}
+}
+
+function arrowIcon(heading){const angle=Number.isFinite(heading)?heading:0;return L.divIcon({className:'gps-arrow',html:'<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="17" fill="#64f6d2" fill-opacity=".12" stroke="#64f6d2" stroke-opacity=".5"/><path transform="rotate('+angle+' 20 20)" d="M20 5 L31 32 L20 26 L9 32 Z" fill="#64f6d2" stroke="#ffffff" stroke-width="1.5"/></svg>',iconSize:[40,40],iconAnchor:[20,20]});}
+function fix(p){
+  const c=p.coords,loc=[c.latitude,c.longitude];
+  lastFix=Date.now();
+  if(!position){
+    position=L.marker(loc,{icon:arrowIcon(c.heading),zIndexOffset:1500,interactive:false}).addTo(map);
+    accuracy=L.circle(loc,{radius:c.accuracy,weight:1,color:'#64f6d2',fillOpacity:.09}).addTo(map);
+    if(follow)map.setView(loc,15);
+  }else{
+    position.setLatLng(loc).setIcon(arrowIcon(c.heading));
+    accuracy.setLatLng(loc).setRadius(c.accuracy);
+    if(follow)map.panTo(loc,{animate:false});
+  }
+  
+  lastSpeedMph=Number.isFinite(c.speed)?Math.max(0,Math.round(c.speed*2.236936)):null;
+  displayMPH('speed',lastSpeedMph);
+  $('gps').textContent='GPS ACTIVE';$('gps').dataset.active='true';
+  $('heading').textContent=Number.isFinite(c.heading)?Math.round(c.heading)+'°':'—';
+  if(lastRoadLookupPoint && distanceMeters(lastRoadLookupPoint,loc)>160) setDisplayedLimit(null);
+  applySpeedWarning();
+  updateRoadSpeedLimit(c.latitude,c.longitude);
+  status('GPS active · Accuracy ±'+Math.round(c.accuracy)+' m · Speed limit is an estimate from nearby map data; road lookups share coordinates with the public map service');
+}
+
+function stop(){
+  if(watch!==null) navigator.geolocation.clearWatch(watch);
+  watch=null;
+  $('gps').textContent='START GPS';$('gps').dataset.active='false';
+  displayMPH('speed',null);
+  $('heading').textContent='—';
+  lastSpeedMph=null;
+  setDisplayedLimit(null);
+  applySpeedWarning();
+}
+
+$('gps').onclick=()=>{
+  if(watch!==null){stop();status('GPS stopped. Last position remains on map.');return;}
+  if(!window.isSecureContext||!navigator.geolocation){status('GPS requires HTTPS (or localhost) and a browser with geolocation support.');return;}
+  status('Requesting location permission…');
+  $('gps').textContent='CONNECTING';$('gps').dataset.active='false';
+  watch=navigator.geolocation.watchPosition(fix,e=>{status('GPS error: '+e.message);$('gps').textContent='GPS ERROR';$('gps').dataset.active='false';displayMPH('speed',null);lastSpeedMph=null;setDisplayedLimit(null);if(e.code===1)stop();},{enableHighAccuracy:true,maximumAge:2000,timeout:15000});
+};
+
+setInterval(()=>{
+  if(watch!==null&&lastFix&&Date.now()-lastFix>20000){
+    displayMPH('speed',null);
+    $('heading').textContent='—';
+    lastSpeedMph=null;
+    setDisplayedLimit(null);
+    applySpeedWarning();
+    $('gps').textContent='GPS DELAYED';$('gps').dataset.active='false';status('GPS update delayed. Last position may be stale.');
+  }
+},5000);
+
+$('file').onchange=async e=>{
+  const files=[...e.target.files]; if(!files.length) return;
+  let total=0,errors=[]; const override=$('category').value;
+  for(const file of files){
+    try{
+      if(file.size>50*1024*1024) throw Error('File exceeds 50 MB');
+      const j=JSON.parse(await file.text());
+      const fs=j.type==='FeatureCollection'?j.features:j.type==='Feature'?[j]:[{geometry:j}];
+      if(!Array.isArray(fs)) throw Error('Expected GeoJSON');
+      const next=[];
+      for(const f of fs){
+        const g=f?.geometry;
+        if(g?.type!=='Point') continue;
+        const [lon,lat]=g.coordinates||[];
+        if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180) continue;
+        next.push(point(lat,lon,f.properties||{},file.name,override));
+      }
+      if(!next.length) throw Error('No valid Point features');
+      data.push(...next); total+=next.length;
+    }catch(err){errors.push(file.name+': '+err.message);}
+  }
+  updateCounts(); renderPoints();
+  if(total&&!position){map.fitBounds(L.latLngBounds(data.map(p=>[p.lat,p.lon])),{maxZoom:15,padding:[30,30]});}
+  status('Added '+total.toLocaleString()+' points. '+(errors.length?'Errors: '+errors.join('; '):'Earlier imports retained. Zoom in to see markers.'));
+  e.target.value='';
+};
+
+$('loadOSM').onclick=async()=>{
+  const b=map.getBounds();
+  if(map.getZoom()<13||b.getNorth()-b.getSouth()>.35||b.getEast()-b.getWest()>.35){status('Zoom in to a city or neighborhood before loading map features.');return;}
+  const bbox=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(n=>n.toFixed(6)).join(',');
+  const q='[out:json][timeout:20];(node[railway=level_crossing]('+bbox+');node[highway=speed_camera]('+bbox+');node[highway=traffic_signals]('+bbox+');nwr[amenity=charging_station]('+bbox+');node[hazard]('+bbox+');node[school_zone]('+bbox+');node[enforcement=traffic_signals]('+bbox+'););out center;';
+  $('loadOSM').disabled=true; status('Loading public OpenStreetMap features for the visible map area…');
+  try{
+    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})});
+    if(!r.ok) throw Error('Data service returned HTTP '+r.status);
+    const j=await r.json();
+    if(!Array.isArray(j.elements)) throw Error('Unexpected response');
+    osmData=j.elements.flatMap(e=>{const lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;return Number.isFinite(lat)&&Number.isFinite(lon)?[point(lat,lon,e.tags||{},'OpenStreetMap')]:[];});
+    updateCounts(); renderPoints();
+    status('Loaded '+osmData.length+' OpenStreetMap features for this area. Reload after moving to a new area. Imported data retained.');
+  }catch(err){
+    status('Could not load map features: '+err.message+'. Try again later; imported points remain.');
+  }finally{$('loadOSM').disabled=false;}
+};
+</script>
+</body>
+</html>
