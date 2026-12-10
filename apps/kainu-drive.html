@@ -59,7 +59,7 @@ footer{flex:none;min-height:29px;padding:4px 9px;display:flex;align-items:center
 <div style="display:grid;gap:8px;font-size:12px"><a style="color:#75f6d4" href="https://maxintel.org/police-transparency-portals-alpr-reports-2026.html" target="_blank" rel="noopener noreferrer">Max Intel — portal directory and reports</a><a style="color:#75f6d4" href="https://alprwatch.org/" target="_blank" rel="noopener noreferrer">ALPR Watch — public records and Flock accountability research</a><a style="color:#75f6d4" href="https://www.flock-off.us/" target="_blank" rel="noopener noreferrer">Flock-Off — contracts and procurement records</a><a style="color:#75f6d4" href="https://alpratlas.org/" target="_blank" rel="noopener noreferrer">ALPR Accountability Atlas — research</a><a style="color:#75f6d4" href="https://www.mnprivacy.org/records/" target="_blank" rel="noopener noreferrer">Minnesota Privacy Project — records</a><a style="color:#75f6d4" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">Dataset license</a></div>
 </dialog>
 </main>
-<footer><button id="gps" data-active="false" title="Start or stop live GPS">START GPS</button><span id="status" title="GPS off">GPS OFF</span><span class="version">KAINU DRIVE V5.13</span></footer>
+<footer><button id="gps" data-active="false" title="Start or stop live GPS">START GPS</button><span id="status" title="GPS off">GPS OFF</span><span class="version">KAINU DRIVE V5.14</span></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 'use strict';
@@ -93,7 +93,7 @@ const categories={
   signal:{label:'Traffic signals',color:'#e87979'},
   red_light:{label:'Red-light cameras',color:'#fb7185'},
   hazard:{label:'Hazards / accidents',color:'#facc15'},
-  school:{label:'School zones',color:'#4ade80'},
+  school:{label:'School locations',color:'#4ade80'},
   speed_limit:{label:'Speed limits',color:'#cbd5e1'},
   charging:{label:'EV charging',color:'#2dd4bf'},
   other:{label:'Other points',color:'#a3a3a3'}
@@ -364,9 +364,11 @@ function areaTiles(center){
   return tiles.sort((a,b)=>a.distance-b.distance);
 }
 const viewSources=[
+ {name:'Public schools',category:'school',url:'https://services1.arcgis.com/Ua5sjt3LWTPigjyD/ArcGIS/rest/services/Public_School_Locations_Current/FeatureServer/0/query',where:'1=1',fields:'NAME',label:'NAME',source:'NCES EDGE public school locations (not school-zone boundaries)'},
+ {name:'Anoka County traffic signals',category:'signal',url:'https://gis.anokacountymn.gov/anoka_gis/rest/services/Signals/FeatureServer/0/query',where:"TrafficControlType = 'Signal'",fields:'Intersecti',label:'Intersecti',source:'Anoka County Highway GIS',extent:[[44.95,-93.55],[45.46,-92.90]]},
  {name:'Rail crossings',category:'rail',url:'https://services.arcgis.com/xOi1kZaI0eWDREZv/ArcGIS/rest/services/NTAD_Railroad_Grade_Crossings/FeatureServer/0/query',where:'1=1',fields:'street',label:'street',source:'USDOT / FRA'},
  {name:'EV charging',category:'charging',url:'https://services.arcgis.com/xOi1kZaI0eWDREZv/ArcGIS/rest/services/Alternative_Fueling_Stations/FeatureServer/0/query',where:"fuel_type_code = 'ELEC' AND access_code = 'public' AND status_code = 'E'",fields:'station_name',label:'station_name',source:'USDOT / DOE AFDC'},
- {name:'Minneapolis streetlights',category:'street_lamp',url:'https://services.arcgis.com/afSMGVsC7QlRK1kZ/ArcGIS/rest/services/Minneapolis_Owned_Light_Fixtures/FeatureServer/0/query',where:'1=1',fields:'OBJECTID',source:'City of Minneapolis',local:true}
+ {name:'Minneapolis streetlights',category:'street_lamp',url:'https://services.arcgis.com/afSMGVsC7QlRK1kZ/ArcGIS/rest/services/Minneapolis_Owned_Light_Fixtures/FeatureServer/0/query',where:'1=1',fields:'OBJECTID',source:'City of Minneapolis',extent:[[44.85,-93.35],[45.08,-93.19]]}
 ];
 let lastViewKey='',viewGeneration=0,activeRequests=[];
 async function loadFeatures(){
@@ -380,7 +382,7 @@ async function loadFeatures(){
  lastViewKey=key;featureLast=Date.now();featureBusy=true;
  const generation=++viewGeneration;
  for(const c of activeRequests)c.abort();activeRequests=[];
- const sources=viewSources.filter(f=>!f.local||bounds.intersects(L.latLngBounds([44.85,-93.35],[45.08,-93.19])));
+ const sources=viewSources.filter(f=>!f.extent||bounds.intersects(L.latLngBounds(f.extent)));
  const collected=new Map(), reports=[];
  featureMessage('Loading visible area · '+sources.length+' sources');
  await Promise.all(sources.map(async feed=>{
