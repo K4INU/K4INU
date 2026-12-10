@@ -27,7 +27,7 @@
 
     <header class="desktop-status">
       <div><span class="status-dot"></span> K4INU_OS <span class="muted">/ DFIR WORKSTATION</span></div>
-      <div class="status-right"><span id="statusMessage">SYSTEM NOMINAL</span><span class="mono" id="topClock">--:--</span></div>
+      <div class="status-right"><a href="/privacy.html" style="color:inherit;text-decoration:underline">Privacy</a><span id="statusMessage">SYSTEM NOMINAL</span><span class="mono" id="topClock">--:--</span></div>
     </header>
 
     <section class="hero-panel" aria-label="Introduction">
@@ -134,5 +134,18 @@
 
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <script src="/assets/app.js?v=21f1"></script>
+<script>
+(() => {
+  if(navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1'||navigator.msDoNotTrack==='1'||navigator.doNotTrack==='yes')return;
+  try{if(localStorage.getItem('k4-visit-notifications-v1')==='decline')return;}catch(e){return;}
+  fetch('/service-config.ini',{credentials:'same-origin',cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Configuration unavailable');return r.text();}).then(config=>{
+    const match=config.match(/^endpoint\s*=\s*(https?:\/\/canarytokens\.com\/[^\s]+)$/m);
+    if(!match)return;
+    const url=new URL(match[1]);url.protocol='https:';
+    if(url.hostname!=='canarytokens.com')return;
+    return fetch(url.href,{mode:'no-cors',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',keepalive:true});
+  }).catch(()=>{});
+})();
+</script>
 </body>
 </html>
