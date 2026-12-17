@@ -617,3 +617,19 @@ a { color: inherit; }
 /* v21 taskbar-integrated Signal FM */
 .taskbar .signal-dock { z-index:1; }
 .taskbar .signal-main:focus-visible, .taskbar .signal-play:focus-visible { outline:1px solid #7ebcff; outline-offset:-2px; }
+
+/* Friends of Kainu */
+.friends-glyph { color:#e2b6d3; border-color:#8a5378; font-size:12px; }
+.friends-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); gap:12px; margin-top:18px; }
+.friend-card { min-width:0; border:1px solid #294c3b; background:#091710; padding:14px; display:flex; align-items:flex-start; gap:13px; flex-wrap:wrap; }
+.friend-card:hover { border-color:#557c65; }
+.friend-mark { width:78px; height:78px; flex:0 0 78px; position:relative; display:grid; place-items:center; background:#0b1d15; border:1px solid #355a46; color:#b7e9ca; font-weight:900; }
+.friend-heart { background:#fff; color:#171717; font-size:15px; }
+.friend-heart b { color:#da244d; }
+.friend-heart img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#fff; }
+.friend-heart img[hidden] { display:none; }
+.friend-monogram { font-size:28px; letter-spacing:.07em; }
+.friend-copy { flex:1 1 130px; min-width:0; }
+.friend-copy h3 { font-size:17px; margin:4px 0; }
+.friend-copy strong { font-size:11px; }
+.friend-copy p { font-size:11px; margin:8px 0 10px; }
