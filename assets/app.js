@@ -1126,7 +1126,7 @@
           vendors.set(item.cve,known?.vendorProject?cleanFeedText(known.vendorProject,90):await tickerVendor(item.cve));
         }));
       }
-      for(const item of selected){const link=document.createElement('a');link.href=safeExternalUrl(item.url);link.target='_blank';link.rel='noopener noreferrer';const known=kevMap?.get(item.cve.toUpperCase()); const vendor=vendors.get(item.cve)||'Vendor not specified'; link.textContent=item.cve+' // CVSS '+item.score.toFixed(1)+' // '+vendor; link.title=item.title; const flag=document.createElement('span');flag.className=known?'ticker-exploited':'ticker-unknown';flag.textContent=known?' // EXPLOITED IN THE WILD':kevMap?' // EXPLOITATION NOT CONFIRMED BY CISA':' // EXPLOITATION STATUS UNAVAILABLE';link.append(flag);track.append(link);}
+      for(const item of selected){const link=document.createElement('a');link.href=safeExternalUrl(item.url);link.target='_blank';link.rel='noopener noreferrer';const known=kevMap?.get(item.cve.toUpperCase()); const vendor=vendors.get(item.cve)||''; const label=vendor||item.product||'Affected product unspecified'; link.textContent=label; link.title=item.cve+' // CVSS '+item.score.toFixed(1)+' // '+item.title+' // '+(known?'Exploited in the wild (CISA KEV)':kevMap?'Exploitation not confirmed by CISA':'Exploitation status unavailable'); link.setAttribute('aria-label',label+' — '+link.title);track.append(link);}
       track.style.setProperty('--ticker-duration',Math.max(900,Math.ceil(track.getBoundingClientRect().width/2))+'s');track.classList.add('ticker-moving');criticalTickerTime=Date.now();
     }).catch(()=>{track.textContent='Critical advisory source unavailable';track.classList.remove('ticker-moving');}).finally(()=>{criticalTickerRequest=null;});
   }
