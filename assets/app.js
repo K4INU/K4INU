@@ -1030,9 +1030,9 @@
     {"source":"Securelist","url":"https://securelist.com/feed/","hosts":["securelist.com"],"category":"Threat Intel"},
     {"source":"Google Project Zero","url":"https://googleprojectzero.blogspot.com/feeds/posts/default","hosts":["googleprojectzero.blogspot.com","projectzero.google"],"category":"Vulnerabilities"},
     {"source":"CISA Advisories","url":"https://www.cisa.gov/cybersecurity-advisories/all.xml","hosts":["www.cisa.gov","cisa.gov"],"category":"Vulnerabilities"},
-    {"source":"MSRC","url":"https://msrc.microsoft.com/blog/feed/","hosts":["msrc.microsoft.com"],"category":"Vulnerabilities"},
+    {"source":"MSRC","url":"https://api.msrc.microsoft.com/update-guide/rss","hosts":["msrc.microsoft.com","api.msrc.microsoft.com","www.microsoft.com","microsoft.com"],"category":"Vulnerabilities"},
     {"source":"Elastic Security Labs","url":"https://www.elastic.co/security-labs/rss/feed.xml","hosts":["www.elastic.co","elastic.co"],"category":"DFIR"},
-    {"source":"Google Threat Intelligence","url":"https://cloud.google.com/blog/topics/threat-intelligence/rss/","hosts":["cloud.google.com"],"category":"Threat Intel"}
+    {"source":"Google Threat Intelligence","url":"https://cloudblog.withgoogle.com/topics/threat-intelligence/rss/","hosts":["cloud.google.com","cloudblog.withgoogle.com","cloud.google.com.cn"],"category":"Threat Intel"}
   ];
   // CISA maintains this GitHub mirror specifically to make KEV data easier to consume.
   const CISA_KEV_URL = 'https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json';
