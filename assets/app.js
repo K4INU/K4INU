@@ -6,7 +6,7 @@
     projects: { title: 'PROJECT VAULT // tools', icon: '{}', status: '4 indexed repositories', width: 790, height: 575, render: renderProjects },
     credentials: { title: 'FIELD CREDENTIALS // community', icon: 'DC', status: 'DEF CON // Blue Team Village', width: 760, height: 570, render: renderCredentials },
     about: { title: 'OPERATOR PROFILE // about', icon: 'ID', status: 'profile // public', width: 720, height: 560, render: renderAbout },
-    friends: { title: 'FRIENDS OF KAINU // community', icon: 'FR', status: 'community // 2 links', width: 740, height: 490, render: renderFriends },
+    friends: { title: 'FRIENDS OF KAINU // community', icon: 'FR', status: 'community // 4 links', width: 1200, height: 760, render: renderFriends },
     resources: { title: 'RESOURCE INDEX // links', icon: '//', status: 'reference shortcuts', width: 690, height: 500, render: renderResources },
     system: { title: 'SYSTEM MONITOR // settings', icon: '::', status: 'K4INU_OS v1.0', width: 620, height: 470, render: renderSystem },
     radio: { title: 'K4INU SIGNAL//FM // 30-track cyber radio', icon: '♪', status: '30 original procedural tracks // heavy bass + glitch // Web Audio', width: 790, height: 650, render: renderRadio },
@@ -790,25 +790,11 @@
 
 
   function renderFriends() {
-    const root = document.createElement('div');
-    root.className = 'panel-content friends-panel';
-    root.innerHTML = `
-      <div class="panel-eyebrow">TRUSTED CONNECTIONS // COMMUNITY</div>
-      <h2>Friends of Kainu</h2>
-      <p>Friends from the security community. Check out their work.</p>
-      <div class="friends-grid">
-        <article class="friend-card">
-          <div class="friend-mark friend-heart"><span aria-hidden="true">I <b>♥</b> SEC</span><img src="https://ilovesec.com/stickers/ilovesec-logo.png" alt="I Heart Sec logo" loading="lazy" referrerpolicy="no-referrer" /></div>
-          <div class="friend-copy"><div class="panel-eyebrow">SECURITY // EDUCATION</div><h3>I Heart Sec</h3><strong>Joshua Morgan</strong><p>Security leadership, training, and community.</p><a class="text-link" href="https://ilovesec.com/" target="_blank" rel="noopener noreferrer">ILOVESEC.COM ↗</a></div>
-        </article>
-        <article class="friend-card">
-          <div class="friend-mark friend-monogram" aria-hidden="true">CA</div>
-          <div class="friend-copy"><div class="panel-eyebrow">THREAT INTELLIGENCE // MALWARE</div><h3>Carlo Anez</h3><strong>Carlo Anez Mazurco</strong><p>Threat intelligence and malware analysis.</p><a class="text-link" href="https://carloanez.com/" target="_blank" rel="noopener noreferrer">CARLOANEZ.COM ↗</a></div>
-        </article>
-      </div>`;
-    const logo = root.querySelector('.friend-heart img');
-    logo.addEventListener('error', () => { logo.hidden = true; });
-    return root;
+    const frame = document.createElement('iframe');
+    frame.src = '/apps/friends.html';
+    frame.title = 'Friends of Kainu';
+    frame.style.cssText = 'display:block;width:100%;height:100%;min-height:320px;border:0;background:#07110f';
+    return frame;
   }
 
   function renderResources() {
@@ -1582,6 +1568,7 @@
   // Discover standalone HTML apps published in /apps.
   const dynamicAppIds = new Set();
   function registerHtmlApp(path) {
+    if (path === 'apps/friends.html') return; // dedicated Friends launcher
     if (!/^apps\/[a-z0-9][a-z0-9._ -]*\.html$/i.test(path)) return;
     const id = 'repo:' + path;
     if (dynamicAppIds.has(id)) return;
