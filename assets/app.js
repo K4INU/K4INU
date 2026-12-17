@@ -12,7 +12,6 @@
     game: { title: 'TOOL TRAIL // operator game', icon: 'TT', status: '7-stage choose-the-right-tool run', width: 820, height: 620, render: renderToolTrail },
     toolkit: { title: 'CTF WORKBENCH // decoder toolkit', icon: 'CTF', status: 'local transforms // nothing leaves your browser', width: 860, height: 650, render: renderToolkit },
     feed: { title: 'THREAT FEED // vuln + hacker news', icon: 'RF', status: 'LIVE // CISA KEV // critical advisories // security news // v15', width: 900, height: 650, render: renderThreatFeed },
-    pizzint: { title: 'PIZZINT WATCH // external launcher', icon: 'PZ', status: 'third-party site // direct browser launch', width: 590, height: 420, render: renderPizzint },
     lockpick: { title: 'PIN//SET // practice lock trainer', icon: 'LP', status: 'authorized practice simulator // 6 training locks', width: 850, height: 660, render: renderLockTrainer },
     videos: { title: 'LOCK LAB // YouTube player', icon: 'YT', status: 'playlist from assets/youtube-videos.txt', width: 900, height: 650, render: renderVideoPlayer }
   };
@@ -534,7 +533,7 @@
           print('whoami               operator profile');
           print('ls                   list workspace items');
           print('projects             list project repositories');
-          print('open <name>          open apps: projects/badges/radio/game/toolkit/feed/pizzint/lockpick/videos');
+          print('open <name>          open apps: projects/badges/radio/game/toolkit/feed/lockpick/videos');
           print('cat about            print profile summary');
           print('neofetch             system summary');
           print('radio                open synthwave player');
@@ -543,7 +542,6 @@
           print('game                 open tool-selection game');
           print('toolkit              open CTF decoder workbench');
           print('feed                 open threat + vulnerability feed');
-          print('pizzint              open PizzINT live site');
           print('play / pause          control Signal FM');
           print('github               open github.com/K4INU');
           print('date                  local browser date/time');
@@ -556,16 +554,15 @@
           print('Ham Radio Village · Pinky + the Brain Fox · DEF CON 34', 'amber');
           break;
         case 'ls':
-          print('about.txt   projects/   credentials/   resources/   radio/   game/   toolkit/   feed/   pizzint/   system/');
+          print('about.txt   projects/   credentials/   resources/   radio/   game/   toolkit/   feed/   system/');
           break;
         case 'projects':
           PROJECTS.forEach(p => print(`${p.name.padEnd(27)} ${p.type}`, 'dim'));
           print('Tip: open projects', 'amber');
           break;
         case 'open': {
-          const aliases = { project:'projects', projects:'projects', badge:'credentials', badges:'credentials', credentials:'credentials', defcon:'credentials', hrv:'credentials', ham:'credentials', about:'about', resources:'resources', resource:'resources', system:'system', terminal:'terminal', radio:'radio', music:'radio', signal:'radio', game:'game', trail:'game', tooltrail:'game', tools:'game', toolkit:'toolkit', ctf:'toolkit', decode:'toolkit', decoder:'toolkit', feed:'feed', threats:'feed', news:'feed', pizzint:'pizzint', pizza:'pizzint', lockpick:'lockpick', lock:'lockpick', pick:'lockpick', pinset:'lockpick', videos:'videos', video:'videos', youtube:'videos', yt:'videos' };
-          if (aliases[arg] === 'pizzint') openApp('pizzint');
-          else if (aliases[arg]) openApp(aliases[arg]);
+          const aliases = { project:'projects', projects:'projects', badge:'credentials', badges:'credentials', credentials:'credentials', defcon:'credentials', hrv:'credentials', ham:'credentials', about:'about', resources:'resources', resource:'resources', system:'system', terminal:'terminal', radio:'radio', music:'radio', signal:'radio', game:'game', trail:'game', tooltrail:'game', tools:'game', toolkit:'toolkit', ctf:'toolkit', decode:'toolkit', decoder:'toolkit', feed:'feed', threats:'feed', news:'feed', lockpick:'lockpick', lock:'lockpick', pick:'lockpick', pinset:'lockpick', videos:'videos', video:'videos', youtube:'videos', yt:'videos' };
+          if (aliases[arg]) openApp(aliases[arg]);
           else {
             const project = PROJECTS.find(p => p.id === arg || p.name.toLowerCase() === arg);
             if (project) window.open(project.url, '_blank', 'noopener,noreferrer');
@@ -600,7 +597,6 @@
         case 'game': case 'trail': case 'tools': openApp('game'); break;
         case 'toolkit': case 'ctf': case 'decode': openApp('toolkit'); break;
         case 'feed': case 'threats': case 'news': openApp('feed'); break;
-        case 'pizzint': case 'pizza': openApp('pizzint'); break;
         case 'lockpick': case 'lock': case 'pick': openApp('lockpick'); break;
         case 'videos': case 'video': case 'youtube': case 'yt': openApp('videos'); break;
         case 'play': playRadio(); print('Signal FM: transmitting.', 'dim'); break;
@@ -804,7 +800,6 @@
         <div class="resource-row"><span class="tag">TALK</span><span>Threat Hunting 101: Beyond the Alerts</span><a href="https://defcon.outel.org/defcon33/dc33_schedule.pdf" target="_blank" rel="noreferrer">SCHEDULE ↗</a></div>
         <div class="resource-row"><span class="tag">CTF</span><span>Local CTF decoder workbench</span><button class="mini-btn" data-open="toolkit">OPEN</button></div>
         <div class="resource-row"><span class="tag">FEED</span><span>Threat + vulnerability feed</span><button class="mini-btn" data-open="feed">OPEN</button></div>
-        <div class="resource-row"><span class="tag">OSINT</span><span>PizzINT Watch</span><button class="mini-btn" data-open="pizzint">OPEN</button></div>
       </div>`;
     return root;
   }
@@ -1176,42 +1171,6 @@
     load(); return root;
   }
 
-  function launchPizzintDirect() {
-    const url = 'https://www.pizzint.watch/';
-    let opened = null;
-    try { opened = window.open(url, '_blank'); } catch {}
-    if (opened) {
-      try { opened.opener = null; } catch {}
-      toast('Opening PizzINT in a new browser tab.');
-      return true;
-    }
-    toast('Browser blocked the new tab. Use the OPEN PIZZINT link in the launcher window.');
-    return false;
-  }
-
-  function renderPizzint() {
-    const root=document.createElement('div'); root.className='panel-content pizzint-launcher';
-    root.innerHTML=`
-      <div class="panel-eyebrow">OSINT LAUNCHER // THIRD-PARTY SITE</div>
-      <h2>PizzINT Watch</h2>
-      <p>The live PizzINT site cannot reliably run inside the K4INU_OS app window because the destination controls whether browsers may frame it. This launcher uses a normal browser link instead, which avoids iframe and popup-script failures.</p>
-      <div class="pizzint-launch-card">
-        <div class="pizzint-launch-mark">PZ</div>
-        <div><small>LIVE DESTINATION</small><strong>pizzint.watch</strong><span>Direct external session // reliable fallback</span></div>
-      </div>
-      <div class="pizzint-launch-actions">
-        <a class="ui-button primary" href="https://www.pizzint.watch/" target="_blank" rel="noopener noreferrer">OPEN PIZZINT LIVE ↗</a>
-        <button class="ui-button" data-copy-pizzint>COPY URL</button>
-      </div>
-      <p class="embed-note">The K4INU_OS window remains your launcher. The live third-party dashboard opens in its own browser tab because its framing policy is outside this site's control.</p>`;
-    root.addEventListener('click', async e => {
-      if (!e.target.closest('[data-copy-pizzint]')) return;
-      try { await navigator.clipboard.writeText('https://www.pizzint.watch/'); toast('PizzINT URL copied.'); }
-      catch { toast('https://www.pizzint.watch/'); }
-    });
-    return root;
-  }
-
   function renderRadio() {
     const root = document.createElement('div');
     root.className = 'panel-content radio-console';
@@ -1577,7 +1536,6 @@
       '[  OK  ] Reading Lock Lab YouTube playlist',
       '[  OK  ] Mounting CTF Workbench transforms',
       '[  OK  ] Connecting live RSS threat feed',
-      '[  OK  ] Registering PizzINT live popup launcher',
       '',
       'K4INU_OS ready.'
     ];
