@@ -1116,9 +1116,9 @@
     if(criticalTickerRequest || Date.now()-criticalTickerTime<60000)return;
     criticalTickerRequest=Promise.all([fetchCriticalAdvisories(),fetchJsonLive(CISA_KEV_URL).catch(()=>null)]).then(async ([items,kev])=>{
       const kevMap=Array.isArray(kev?.vulnerabilities)?new Map(kev.vulnerabilities.map(v=>[String(v.cveID).toUpperCase(),v])):null;
-      const seen=new Set(), now=Date.now(), cutoff=now-30*86400000; const selected=items.sort((a,b)=>Date.parse(b.published)-Date.parse(a.published)).filter(x=>/^CVE-\d{4}-\d{4,}$/i.test(x.cve)&&x.score>=9&&x.score<=10&&Date.parse(x.published)>=cutoff&&Date.parse(x.published)<=now&&!seen.has(x.cve)&&seen.add(x.cve)).slice(0,20);
+      const seen=new Set(), now=Date.now(), cutoff=now-30*86400000; const selected=items.sort((a,b)=>Date.parse(b.published)-Date.parse(a.published)).filter(x=>/^CVE-\d{4}-\d{4,}$/i.test(x.cve)&&x.score>=9.8&&x.score<=10&&Date.parse(x.published)>=cutoff&&Date.parse(x.published)<=now&&!seen.has(x.cve)&&seen.add(x.cve)).slice(0,20);
       track.replaceChildren(); track.classList.remove('ticker-moving');
-      if(!selected.length){track.textContent='No scored critical CVEs published in the last 30 days returned by GitHub Advisory';return;}
+      if(!selected.length){track.textContent='No CVSS 9.8+ advisories published in the last 30 days returned by GitHub Advisory';return;}
       const vendors=new Map();
       for(let i=0;i<selected.length;i+=4){
         await Promise.all(selected.slice(i,i+4).map(async item=>{
