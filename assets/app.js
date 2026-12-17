@@ -791,7 +791,7 @@
 
   function renderFriends() {
     const frame = document.createElement('iframe');
-    frame.src = '/apps/friends.html';
+    frame.src = '/apps/friends.html?v=21f7';
     frame.title = 'Friends of Kainu';
     frame.style.cssText = 'display:block;width:100%;height:100%;min-height:320px;border:0;background:#07110f';
     return frame;
