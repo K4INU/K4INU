@@ -1587,8 +1587,16 @@
     const menu = document.querySelector('#startMenu .start-grid');
     if (!menu) return;
     const button = document.createElement('button'); button.dataset.open = id;
-    const icon = document.createElement('span'); icon.textContent = APPS[id].icon;
-    button.append(icon, document.createTextNode(name)); menu.append(button);
+    const icon = document.createElement('span'); icon.className = 'start-icon'; icon.textContent = APPS[id].icon;
+    const label = document.createElement('span'); label.className = 'start-label'; label.textContent = name;
+    button.append(icon, document.createTextNode(' '), label); menu.append(button);
+    const desktopNav = document.querySelector('.desktop-icons');
+    if (desktopNav) {
+      const tile = document.createElement('button'); tile.className = 'desktop-icon'; tile.dataset.open = id;
+      const glyph = document.createElement('span'); glyph.className = 'glyph'; glyph.textContent = APPS[id].icon;
+      const tileLabel = document.createElement('span'); tileLabel.textContent = name;
+      tile.append(glyph, tileLabel); desktopNav.append(tile);
+    }
     dynamicAppIds.add(id);
   }
   async function discoverHtmlApps() {
