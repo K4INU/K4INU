@@ -1099,17 +1099,35 @@
     }));
   }
 
+  // The CVE Program records supply explicit affected vendor names; package names alone do not establish a vendor.
+  const tickerVendorCache=new Map();
+  async function tickerVendor(cve){
+    if(tickerVendorCache.has(cve))return tickerVendorCache.get(cve);
+    try{
+      const record=await fetchJsonLive('https://cveawg.mitre.org/api/cve/'+encodeURIComponent(cve),{signal:AbortSignal.timeout(7000)});
+      const vendors=[...new Set((record.containers?.cna?.affected||[]).map(v=>cleanFeedText(v.vendor||'',90)).filter(v=>v&&!/^(n\/a|unknown|unspecified|not applicable|none|\*)$/i.test(v)))].slice(0,3);
+      if(vendors.length){const name=vendors.join(', ');tickerVendorCache.set(cve,name);return name;}
+    }catch{}
+    return '';
+  }
   let criticalTickerRequest=null, criticalTickerTime=0;
   function refreshCriticalTicker(){
     const track=document.getElementById('criticalTrack'); if(!track)return;
     if(criticalTickerRequest || Date.now()-criticalTickerTime<60000)return;
-    criticalTickerRequest=Promise.all([fetchCriticalAdvisories(),fetchJsonLive(CISA_KEV_URL).catch(()=>null)]).then(([items,kev])=>{
+    criticalTickerRequest=Promise.all([fetchCriticalAdvisories(),fetchJsonLive(CISA_KEV_URL).catch(()=>null)]).then(async ([items,kev])=>{
       const kevMap=Array.isArray(kev?.vulnerabilities)?new Map(kev.vulnerabilities.map(v=>[String(v.cveID).toUpperCase(),v])):null;
       const seen=new Set(), now=Date.now(), cutoff=now-30*86400000; const selected=items.sort((a,b)=>Date.parse(b.published)-Date.parse(a.published)).filter(x=>/^CVE-\d{4}-\d{4,}$/i.test(x.cve)&&x.score>=9&&x.score<=10&&Date.parse(x.published)>=cutoff&&Date.parse(x.published)<=now&&!seen.has(x.cve)&&seen.add(x.cve)).slice(0,20);
       track.replaceChildren(); track.classList.remove('ticker-moving');
       if(!selected.length){track.textContent='No scored critical CVEs published in the last 30 days returned by GitHub Advisory';return;}
-      for(const item of selected){const link=document.createElement('a');link.href=safeExternalUrl(item.url);link.target='_blank';link.rel='noopener noreferrer';const known=kevMap?.get(item.cve.toUpperCase()); const product=known?cleanFeedText([known.vendorProject,known.product].filter(Boolean).join(' '),120):item.product||'Product not specified'; link.textContent=item.cve+' // CVSS '+item.score.toFixed(1)+' // '+product; link.title=item.title+(known?' — CISA confirms exploitation in the wild':kevMap?' — Not listed in CISA KEV; exploitation status unknown':' — Exploitation status unavailable'); if(known){const flag=document.createElement('span');flag.className='ticker-exploited';flag.textContent=' // EXPLOITED IN THE WILD';link.append(flag);} else if(!kevMap){link.append(document.createTextNode(' // KEV STATUS UNAVAILABLE'));}track.append(link);}
-      track.style.setProperty('--ticker-duration',Math.max(130,Math.ceil(track.scrollWidth/24))+'s');track.classList.add('ticker-moving');criticalTickerTime=Date.now();
+      const vendors=new Map();
+      for(let i=0;i<selected.length;i+=4){
+        await Promise.all(selected.slice(i,i+4).map(async item=>{
+          const known=kevMap?.get(item.cve.toUpperCase());
+          vendors.set(item.cve,known?.vendorProject?cleanFeedText(known.vendorProject,90):await tickerVendor(item.cve));
+        }));
+      }
+      for(const item of selected){const link=document.createElement('a');link.href=safeExternalUrl(item.url);link.target='_blank';link.rel='noopener noreferrer';const known=kevMap?.get(item.cve.toUpperCase()); const vendor=vendors.get(item.cve)||'Vendor not specified'; link.textContent=item.cve+' // CVSS '+item.score.toFixed(1)+' // '+vendor; link.title=item.title; const flag=document.createElement('span');flag.className=known?'ticker-exploited':'ticker-unknown';flag.textContent=known?' // EXPLOITED IN THE WILD':kevMap?' // EXPLOITATION NOT CONFIRMED BY CISA':' // EXPLOITATION STATUS UNAVAILABLE';link.append(flag);track.append(link);}
+      track.style.setProperty('--ticker-duration',Math.max(240,Math.ceil(track.scrollWidth/12))+'s');track.classList.add('ticker-moving');criticalTickerTime=Date.now();
     }).catch(()=>{track.textContent='Critical advisory source unavailable';track.classList.remove('ticker-moving');}).finally(()=>{criticalTickerRequest=null;});
   }
   refreshCriticalTicker();setInterval(refreshCriticalTicker,900000); const tickerPause=document.getElementById('tickerPause'); if(tickerPause)tickerPause.addEventListener('click',()=>{const paused=tickerPause.getAttribute('aria-pressed')!=='true';tickerPause.setAttribute('aria-pressed',String(paused));tickerPause.textContent=paused?'RESUME':'PAUSE';document.getElementById('criticalTrack').classList.toggle('ticker-paused',paused);});
