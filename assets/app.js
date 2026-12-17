@@ -6,6 +6,7 @@
     projects: { title: 'PROJECT VAULT // tools', icon: '{}', status: '4 indexed repositories', width: 790, height: 575, render: renderProjects },
     credentials: { title: 'FIELD CREDENTIALS // community', icon: 'DC', status: 'DEF CON // Blue Team Village', width: 760, height: 570, render: renderCredentials },
     about: { title: 'OPERATOR PROFILE // about', icon: 'ID', status: 'profile // public', width: 720, height: 560, render: renderAbout },
+    friends: { title: 'FRIENDS OF KAINU // community', icon: 'FR', status: 'community // 2 links', width: 740, height: 490, render: renderFriends },
     resources: { title: 'RESOURCE INDEX // links', icon: '//', status: 'reference shortcuts', width: 690, height: 500, render: renderResources },
     system: { title: 'SYSTEM MONITOR // settings', icon: '::', status: 'K4INU_OS v1.0', width: 620, height: 470, render: renderSystem },
     radio: { title: 'K4INU SIGNAL//FM // 30-track cyber radio', icon: '♪', status: '30 original procedural tracks // heavy bass + glitch // Web Audio', width: 790, height: 650, render: renderRadio },
@@ -533,7 +534,7 @@
           print('whoami               operator profile');
           print('ls                   list workspace items');
           print('projects             list project repositories');
-          print('open <name>          open apps: projects/badges/radio/game/toolkit/feed/lockpick/videos');
+          print('open <name>          open apps: projects/badges/radio/game/toolkit/feed/lockpick/videos/friends');
           print('cat about            print profile summary');
           print('neofetch             system summary');
           print('radio                open synthwave player');
@@ -542,6 +543,7 @@
           print('game                 open tool-selection game');
           print('toolkit              open CTF decoder workbench');
           print('feed                 open threat + vulnerability feed');
+          print('friends              open Friends of Kainu');
           print('play / pause          control Signal FM');
           print('github               open github.com/K4INU');
           print('date                  local browser date/time');
@@ -554,14 +556,14 @@
           print('Ham Radio Village · Pinky + the Brain Fox · DEF CON 34', 'amber');
           break;
         case 'ls':
-          print('about.txt   projects/   credentials/   resources/   radio/   game/   toolkit/   feed/   system/');
+          print('about.txt   projects/   credentials/   resources/   friends/   radio/   game/   toolkit/   feed/   system/');
           break;
         case 'projects':
           PROJECTS.forEach(p => print(`${p.name.padEnd(27)} ${p.type}`, 'dim'));
           print('Tip: open projects', 'amber');
           break;
         case 'open': {
-          const aliases = { project:'projects', projects:'projects', badge:'credentials', badges:'credentials', credentials:'credentials', defcon:'credentials', hrv:'credentials', ham:'credentials', about:'about', resources:'resources', resource:'resources', system:'system', terminal:'terminal', radio:'radio', music:'radio', signal:'radio', game:'game', trail:'game', tooltrail:'game', tools:'game', toolkit:'toolkit', ctf:'toolkit', decode:'toolkit', decoder:'toolkit', feed:'feed', threats:'feed', news:'feed', lockpick:'lockpick', lock:'lockpick', pick:'lockpick', pinset:'lockpick', videos:'videos', video:'videos', youtube:'videos', yt:'videos' };
+          const aliases = { project:'projects', projects:'projects', badge:'credentials', badges:'credentials', credentials:'credentials', defcon:'credentials', hrv:'credentials', ham:'credentials', about:'about', friends:'friends', resources:'resources', resource:'resources', system:'system', terminal:'terminal', radio:'radio', music:'radio', signal:'radio', game:'game', trail:'game', tooltrail:'game', tools:'game', toolkit:'toolkit', ctf:'toolkit', decode:'toolkit', decoder:'toolkit', feed:'feed', threats:'feed', news:'feed', lockpick:'lockpick', lock:'lockpick', pick:'lockpick', pinset:'lockpick', videos:'videos', video:'videos', youtube:'videos', yt:'videos' };
           if (aliases[arg]) openApp(aliases[arg]);
           else {
             const project = PROJECTS.find(p => p.id === arg || p.name.toLowerCase() === arg);
@@ -597,6 +599,7 @@
         case 'game': case 'trail': case 'tools': openApp('game'); break;
         case 'toolkit': case 'ctf': case 'decode': openApp('toolkit'); break;
         case 'feed': case 'threats': case 'news': openApp('feed'); break;
+        case 'friends': openApp('friends'); break;
         case 'lockpick': case 'lock': case 'pick': openApp('lockpick'); break;
         case 'videos': case 'video': case 'youtube': case 'yt': openApp('videos'); break;
         case 'play': playRadio(); print('Signal FM: transmitting.', 'dim'); break;
@@ -753,6 +756,8 @@
           <div class="skill-list"><span>INCIDENT RESPONSE</span><span>DIGITAL FORENSICS</span><span>THREAT HUNTING</span><span>THREAT INTEL</span><span>PYTHON</span><span>POWERSHELL</span><span>AUTOMATION</span></div>
           <h3>COMMUNITY / DEF CON</h3>
           <button class="about-credential" data-open="credentials"><strong>DEF CON SOC GOON</strong><span>+</span><strong>DC33 + DC34 SPEAKER</strong><small>Blue Team Village CTF · DC32–34 · Threat Hunting 101 · Ham Radio Village Fox DC34 →</small></button>
+          <h3>FRIENDS OF KAINU</h3>
+          <p><button class="mini-btn" data-open="friends">VIEW FRIENDS OF KAINU ↗</button></p>
           <h3>LINK</h3>
           <p><a class="text-link" href="https://github.com/K4INU" target="_blank" rel="noreferrer">GITHUB PROFILE ↗</a></p>
         </div>
@@ -780,6 +785,29 @@
         }
       });
     }
+    return root;
+  }
+
+
+  function renderFriends() {
+    const root = document.createElement('div');
+    root.className = 'panel-content friends-panel';
+    root.innerHTML = `
+      <div class="panel-eyebrow">TRUSTED CONNECTIONS // COMMUNITY</div>
+      <h2>Friends of Kainu</h2>
+      <p>Friends from the security community. Check out their work.</p>
+      <div class="friends-grid">
+        <article class="friend-card">
+          <div class="friend-mark friend-heart"><span aria-hidden="true">I <b>♥</b> SEC</span><img src="https://ilovesec.com/stickers/ilovesec-logo.png" alt="I Heart Sec logo" loading="lazy" referrerpolicy="no-referrer" /></div>
+          <div class="friend-copy"><div class="panel-eyebrow">SECURITY // EDUCATION</div><h3>I Heart Sec</h3><strong>Joshua Morgan</strong><p>Security leadership, training, and community.</p><a class="text-link" href="https://ilovesec.com/" target="_blank" rel="noopener noreferrer">ILOVESEC.COM ↗</a></div>
+        </article>
+        <article class="friend-card">
+          <div class="friend-mark friend-monogram" aria-hidden="true">CA</div>
+          <div class="friend-copy"><div class="panel-eyebrow">THREAT INTELLIGENCE // MALWARE</div><h3>Carlo Anez</h3><strong>Carlo Anez Mazurco</strong><p>Threat intelligence and malware analysis.</p><a class="text-link" href="https://carloanez.com/" target="_blank" rel="noopener noreferrer">CARLOANEZ.COM ↗</a></div>
+        </article>
+      </div>`;
+    const logo = root.querySelector('.friend-heart img');
+    logo.addEventListener('error', () => { logo.hidden = true; });
     return root;
   }
 
