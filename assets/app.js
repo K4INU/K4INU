@@ -1036,7 +1036,7 @@
   ];
   // CISA maintains this GitHub mirror specifically to make KEV data easier to consume.
   const CISA_KEV_URL = 'https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json';
-  const GITHUB_CRITICAL_URL = 'https://api.github.com/advisories?severity=critical&per_page=20';
+  const GITHUB_CRITICAL_URL = 'https://api.github.com/advisories?severity=critical&per_page=100&sort=published&direction=desc';
   const THREAT_CACHE_KEY = 'k4-threat-feed-v16';
   const PROMO_RE = /\b(sponsored|advertorial|webinar|white\s*paper|ebook|e-book|free\s+guide|download\s+now|register\s+now|save\s+your\s+spot|resource\s+library|buyer(?:'s)?\s+guide|free\s+report|special\s+offer|limited\s+offer|partner\s+content)\b/i;
 
@@ -1087,12 +1087,12 @@
       headers:{ 'Accept':'application/vnd.github+json' }
     });
     if (!Array.isArray(json)) throw new Error('Unexpected advisory response');
-    return json.slice(0,20).map(a=>({
+    return json.map(a=>({
       source:'GitHub Advisory',
       cve:a.cve_id || a.ghsa_id || '',
-      title:`${a.cve_id || a.ghsa_id || 'Critical advisory'} — CRITICAL`,
+      title:cleanFeedText(a.summary || a.cve_id || a.ghsa_id || 'Critical advisory',220),
       summary:cleanFeedText(a.summary || a.description || '',360),
-      published:a.published_at || a.updated_at || '',
+      published:a.published_at || '',
       url:a.html_url || (a.ghsa_id ? `https://github.com/advisories/${encodeURIComponent(a.ghsa_id)}` : 'https://github.com/advisories'),
       score:Math.max(0,...[a.cvss?.score,a.cvss_severities?.cvss_v3?.score,a.cvss_severities?.cvss_v4?.score].filter(v=>typeof v==='number'&&Number.isFinite(v)&&v<=10))
     }));
@@ -1103,10 +1103,10 @@
     const track=document.getElementById('criticalTrack'); if(!track)return;
     if(criticalTickerRequest || Date.now()-criticalTickerTime<60000)return;
     criticalTickerRequest=fetchCriticalAdvisories().then(items=>{
-      const seen=new Set();const selected=items.filter(x=>/^CVE-\d{4}-\d{4,}$/i.test(x.cve)&&x.score>=9&&x.score<=10&&!seen.has(x.cve)&&seen.add(x.cve));
+      const seen=new Set(), now=Date.now(), cutoff=now-30*86400000; const selected=items.sort((a,b)=>Date.parse(b.published)-Date.parse(a.published)).filter(x=>/^CVE-\d{4}-\d{4,}$/i.test(x.cve)&&x.score>=9&&x.score<=10&&Date.parse(x.published)>=cutoff&&Date.parse(x.published)<=now&&!seen.has(x.cve)&&seen.add(x.cve)).slice(0,20);
       track.replaceChildren(); track.classList.remove('ticker-moving');
-      if(!selected.length){track.textContent='No scored critical CVEs returned by GitHub Advisory';return;}
-      for(const item of selected){const link=document.createElement('a');link.href=safeExternalUrl(item.url);link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.cve+' // CVSS '+item.score.toFixed(1);track.append(link);}
+      if(!selected.length){track.textContent='No scored critical CVEs published in the last 30 days returned by GitHub Advisory';return;}
+      for(const item of selected){const link=document.createElement('a');link.href=safeExternalUrl(item.url);link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.cve+' // CVSS '+item.score.toFixed(1)+' // '+item.title; link.title=item.title;track.append(link);}
       track.classList.add('ticker-moving');criticalTickerTime=Date.now();
     }).catch(()=>{track.textContent='Critical advisory source unavailable';track.classList.remove('ticker-moving');}).finally(()=>{criticalTickerRequest=null;});
   }
