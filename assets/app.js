@@ -12,7 +12,7 @@
     radio: { title: 'K4INU SIGNAL//FM // 30-track cyber radio', icon: '♪', status: '30 original procedural tracks // heavy bass + glitch // Web Audio', width: 790, height: 650, render: renderRadio },
     game: { title: 'TOOL TRAIL // operator game', icon: 'TT', status: '7-stage choose-the-right-tool run', width: 820, height: 620, render: renderToolTrail },
     toolkit: { title: 'CTF WORKBENCH // decoder toolkit', icon: 'CTF', status: 'local transforms // nothing leaves your browser', width: 860, height: 650, render: renderToolkit },
-    feed: { title: 'THREAT FEED // vuln + hacker news', icon: 'RF', status: 'LIVE // CISA KEV // critical advisories // security news // v15', width: 900, height: 650, render: renderThreatFeed },
+    feed: { title: 'THREAT FEED // vuln + hacker news', icon: 'RF', status: 'LIVE // CISA KEV // critical advisories // security news // v16', width: 900, height: 650, render: renderThreatFeed },
     lockpick: { title: 'PIN//SET // practice lock trainer', icon: 'LP', status: 'authorized practice simulator // 6 training locks', width: 850, height: 660, render: renderLockTrainer },
     videos: { title: 'LOCK LAB // YouTube player', icon: 'YT', status: 'playlist from assets/youtube-videos.txt', width: 900, height: 650, render: renderVideoPlayer }
   };
@@ -1018,12 +1018,26 @@
   const LIVE_NEWS_FEEDS = [
     { source:'BleepingComputer', url:'https://www.bleepingcomputer.com/feed/', hosts:['bleepingcomputer.com','www.bleepingcomputer.com'] },
     { source:'Dark Reading', url:'https://www.darkreading.com/rss.xml', hosts:['darkreading.com','www.darkreading.com'] },
-    { source:'The Hacker News', url:'https://feeds.feedburner.com/TheHackersNews', hosts:['thehackernews.com','www.thehackernews.com'] }
+    { source:'The Hacker News', url:'https://feeds.feedburner.com/TheHackersNews', hosts:['thehackernews.com','www.thehackernews.com'] },
+    {"source":"Reuters (Google News)","url":"https://news.google.com/rss/search?q=site%3Areuters.com%20(cybersecurity%20OR%20ransomware%20OR%20cyberattack%20OR%20hacking)&hl=en-US&gl=US&ceid=US:en","hosts":["news.google.com","reuters.com","www.reuters.com"],"category":"News"},
+    {"source":"The Record","url":"https://therecord.media/feed","hosts":["therecord.media"],"category":"News"},
+    {"source":"KrebsOnSecurity","url":"https://krebsonsecurity.com/feed/","hosts":["krebsonsecurity.com"],"category":"News"},
+    {"source":"Microsoft Threat Intelligence","url":"https://www.microsoft.com/en-us/security/blog/topic/threat-intelligence/feed/","hosts":["www.microsoft.com","microsoft.com"],"category":"Threat Intel"},
+    {"source":"Cisco Talos","url":"https://blog.talosintelligence.com/rss/","hosts":["blog.talosintelligence.com"],"category":"Threat Intel"},
+    {"source":"Unit 42","url":"https://unit42.paloaltonetworks.com/feed/","hosts":["unit42.paloaltonetworks.com"],"category":"Threat Intel"},
+    {"source":"SANS ISC","url":"https://isc.sans.edu/rssfeed.xml","hosts":["isc.sans.edu"],"category":"DFIR"},
+    {"source":"The DFIR Report","url":"https://thedfirreport.com/feed/","hosts":["thedfirreport.com"],"category":"DFIR"},
+    {"source":"Securelist","url":"https://securelist.com/feed/","hosts":["securelist.com"],"category":"Threat Intel"},
+    {"source":"Google Project Zero","url":"https://googleprojectzero.blogspot.com/feeds/posts/default","hosts":["googleprojectzero.blogspot.com","projectzero.google"],"category":"Vulnerabilities"},
+    {"source":"CISA Advisories","url":"https://www.cisa.gov/cybersecurity-advisories/all.xml","hosts":["www.cisa.gov","cisa.gov"],"category":"Vulnerabilities"},
+    {"source":"MSRC","url":"https://msrc.microsoft.com/blog/feed/","hosts":["msrc.microsoft.com"],"category":"Vulnerabilities"},
+    {"source":"Elastic Security Labs","url":"https://www.elastic.co/security-labs/rss/feed.xml","hosts":["www.elastic.co","elastic.co"],"category":"DFIR"},
+    {"source":"Google Threat Intelligence","url":"https://cloud.google.com/blog/topics/threat-intelligence/rss/","hosts":["cloud.google.com"],"category":"Threat Intel"}
   ];
   // CISA maintains this GitHub mirror specifically to make KEV data easier to consume.
   const CISA_KEV_URL = 'https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json';
   const GITHUB_CRITICAL_URL = 'https://api.github.com/advisories?severity=critical&per_page=20';
-  const THREAT_CACHE_KEY = 'k4-threat-feed-v15';
+  const THREAT_CACHE_KEY = 'k4-threat-feed-v16';
   const PROMO_RE = /\b(sponsored|advertorial|webinar|white\s*paper|ebook|e-book|free\s+guide|download\s+now|register\s+now|save\s+your\s+spot|resource\s+library|buyer(?:'s)?\s+guide|free\s+report|special\s+offer|limited\s+offer|partner\s+content)\b/i;
 
   function cleanFeedText(value, limit=360) {
@@ -1050,7 +1064,7 @@
       try { host=new URL(item.link).hostname.toLowerCase(); } catch { return null; }
       if (!title || PROMO_RE.test(title) || (summary && PROMO_RE.test(summary))) return null;
       if (feed.hosts.length && !feed.hosts.includes(host)) return null;
-      return { source:feed.source, title, url:item.link, published:item.pubDate || item.published || '', summary };
+      return { source:feed.source, category:feed.category || 'News', title, url:item.link, published:item.pubDate || item.published || '', summary };
     }).filter(Boolean).slice(0,12);
   }
 
@@ -1080,9 +1094,23 @@
       summary:cleanFeedText(a.summary || a.description || '',360),
       published:a.published_at || a.updated_at || '',
       url:a.html_url || (a.ghsa_id ? `https://github.com/advisories/${encodeURIComponent(a.ghsa_id)}` : 'https://github.com/advisories'),
-      score:a.cvss?.score
+      score:Math.max(0,...[a.cvss?.score,a.cvss_severities?.cvss_v3?.score,a.cvss_severities?.cvss_v4?.score].filter(v=>typeof v==='number'&&Number.isFinite(v)&&v<=10))
     }));
   }
+
+  let criticalTickerRequest=null, criticalTickerTime=0;
+  function refreshCriticalTicker(){
+    const track=document.getElementById('criticalTrack'); if(!track)return;
+    if(criticalTickerRequest || Date.now()-criticalTickerTime<60000)return;
+    criticalTickerRequest=fetchCriticalAdvisories().then(items=>{
+      const seen=new Set();const selected=items.filter(x=>/^CVE-\d{4}-\d{4,}$/i.test(x.cve)&&x.score>=9&&x.score<=10&&!seen.has(x.cve)&&seen.add(x.cve));
+      track.replaceChildren(); track.classList.remove('ticker-moving');
+      if(!selected.length){track.textContent='No scored critical CVEs returned by GitHub Advisory';return;}
+      for(const item of selected){const link=document.createElement('a');link.href=safeExternalUrl(item.url);link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.cve+' // CVSS '+item.score.toFixed(1);track.append(link);}
+      track.classList.add('ticker-moving');criticalTickerTime=Date.now();
+    }).catch(()=>{track.textContent='Critical advisory source unavailable';track.classList.remove('ticker-moving');}).finally(()=>{criticalTickerRequest=null;});
+  }
+  refreshCriticalTicker();setInterval(refreshCriticalTicker,900000); const tickerPause=document.getElementById('tickerPause'); if(tickerPause)tickerPause.addEventListener('click',()=>{const paused=tickerPause.getAttribute('aria-pressed')!=='true';tickerPause.setAttribute('aria-pressed',String(paused));tickerPause.textContent=paused?'RESUME':'PAUSE';document.getElementById('criticalTrack').classList.toggle('ticker-paused',paused);});
 
   function readThreatCache() {
     try {
@@ -1098,13 +1126,14 @@
 
   function renderThreatFeed() {
     const root=document.createElement('div'); root.className='panel-content feed-panel';
-    root.innerHTML=`<div class="panel-eyebrow">LIVE SECURITY FEEDS // BUILD V15 // NO SCHEDULED BACKEND</div><div class="feed-head"><div><h2>Threat Feed</h2><p>Live CISA KEV, critical GitHub security advisories, and security-news RSS. The browser refreshes every source when this window opens.</p></div><button class="mini-btn" data-feed-refresh>REFRESH LIVE</button></div><div class="feed-meta" data-feed-meta>Connecting to live sources…</div><div class="feed-source-status" data-feed-status></div><div class="feed-tabs"><button class="mini-btn active" data-feed-tab="all">ALL</button><button class="mini-btn" data-feed-tab="kev">KNOWN EXPLOITED</button><button class="mini-btn" data-feed-tab="critical">CRITICAL</button><button class="mini-btn" data-feed-tab="news">NEWS</button></div><div class="feed-list" data-feed-list><div class="feed-loading">Fetching live threat intelligence…</div></div>`;
+    root.innerHTML=`<div class="panel-eyebrow">LIVE SECURITY FEEDS // BUILD V16 // NO SCHEDULED BACKEND</div><div class="feed-head"><div><h2>Threat Feed</h2><p>Live CISA KEV, critical GitHub security advisories, and security-news RSS. Includes news, threat intelligence and DFIR research. Refreshes every 15 minutes while open.</p></div><button class="mini-btn" data-feed-refresh>REFRESH LIVE</button></div><div class="feed-meta" data-feed-meta>Connecting to live sources…</div><div class="feed-source-status" data-feed-status></div><div class="feed-tabs"><button class="mini-btn active" data-feed-tab="all">ALL</button><button class="mini-btn" data-feed-tab="kev">KNOWN EXPLOITED</button><button class="mini-btn" data-feed-tab="critical">CRITICAL</button><button class="mini-btn" data-feed-tab="news">NEWS</button><button class="mini-btn" data-feed-tab="intel">THREAT INTEL</button><button class="mini-btn" data-feed-tab="dfir">DFIR</button><button class="mini-btn" data-feed-tab="vulns">VULNERABILITIES</button><label>Source <select data-feed-source><option value="">All sources</option></select></label></div><div class="feed-list" data-feed-list><div class="feed-loading">Fetching live threat intelligence…</div></div>`;
     let data={known_exploited:[],critical:[],news:[],errors:[],generated_at:'',source_status:{}}, tab='all', loading=false;
     const list=root.querySelector('[data-feed-list]'), meta=root.querySelector('[data-feed-meta]'), status=root.querySelector('[data-feed-status]');
-    const dateText=value=>{ if(!value) return ''; const d=new Date(value); return Number.isNaN(d.valueOf()) ? value : d.toLocaleString([], {dateStyle:'medium', timeStyle:'short'}); };
+    const selector=root.querySelector('[data-feed-source]'); for(const name of ['CISA KEV','GitHub Advisory',...LIVE_NEWS_FEEDS.map(f=>f.source)]){const o=document.createElement('option');o.value=name;o.textContent=name;selector.append(o);}
+    const dateText=value=>{ if(!value) return ''; const d=new Date(value); return Number.isNaN(d.valueOf()) ? value : d.toLocaleString([], {dateStyle:'medium', timeStyle:'short',timeZone:'America/Chicago'}); };
 
     const drawStatus=()=>{
-      const labels=['CISA KEV','Critical Advisories','BleepingComputer','Dark Reading','The Hacker News'];
+      const labels=['CISA KEV','Critical Advisories',...LIVE_NEWS_FEEDS.map(f=>f.source)];
       status.innerHTML=labels.map(name=>{
         const s=data.source_status?.[name] || {state:'idle',count:0};
         return `<span class="feed-status-chip ${esc(s.state)}"><i></i>${esc(name)} <b>${s.state==='ok'?s.count:s.state.toUpperCase()}</b></span>`;
@@ -1115,7 +1144,7 @@
       let items=[];
       if(tab==='all'||tab==='kev') items.push(...data.known_exploited.map(x=>({...x,kind:'KEV'})));
       if(tab==='all'||tab==='critical') items.push(...data.critical.map(x=>({...x,kind:'CRITICAL'})));
-      if(tab==='all'||tab==='news') items.push(...data.news.map(x=>({...x,kind:'NEWS'})));
+      const cats={news:'News',intel:'Threat Intel',dfir:'DFIR',vulns:'Vulnerabilities'}; if(tab==='all'||cats[tab]) items.push(...data.news.filter(x=>tab==='all'||(x.category||'News')===cats[tab]).map(x=>({...x,kind:'NEWS'}))); if(selector.value) items=items.filter(x=>x.source===selector.value);
       items.sort((a,b)=>String(b.published||b.date_added||'').localeCompare(String(a.published||a.date_added||'')));
       if(tab==='all') items=items.slice(0,42);
       list.innerHTML=items.length?items.map(item=>`<article class="feed-item ${item.kind.toLowerCase()}"><div class="feed-item-meta"><span>${esc(item.kind)}</span><span>${esc(item.source||'')}</span><time>${esc(dateText(item.published||item.date_added))}</time></div><h3><a href="${esc(safeExternalUrl(item.url||item.link||''))}" target="_blank" rel="noreferrer">${esc(item.title||item.cve||'Untitled')}</a></h3>${item.summary?`<p>${esc(item.summary)}</p>`:''}${item.cve&&item.title!==item.cve?`<code>${esc(item.cve)}</code>`:''}</article>`).join(''):'<div class="feed-loading">No entries in this section yet.</div>';
@@ -1132,9 +1161,7 @@
       data.source_status={
         'CISA KEV':{state:'loading',count:0},
         'Critical Advisories':{state:'loading',count:0},
-        'BleepingComputer':{state:'loading',count:0},
-        'Dark Reading':{state:'loading',count:0},
-        'The Hacker News':{state:'loading',count:0}
+        ...Object.fromEntries(LIVE_NEWS_FEEDS.map(f=>[f.source,{state:'loading',count:0}]))
       };
       drawStatus();
     };
@@ -1173,7 +1200,7 @@
       ]);
 
       const seen=new Set();
-      data.news=data.news.sort((a,b)=>String(b.published||'').localeCompare(String(a.published||''))).filter(item=>{ const key=(item.url||item.title||'').toLowerCase(); if(!key||seen.has(key)) return false; seen.add(key); return true; }).slice(0,36);
+      data.news=data.news.sort((a,b)=>String(b.published||'').localeCompare(String(a.published||''))).filter(item=>{ const key=(item.url||item.title||'').toLowerCase(); if(!key||seen.has(key)) return false; seen.add(key); return true; }).slice(0,160);
       data.generated_at=new Date().toISOString();
       const anyLive=data.known_exploited.length||data.critical.length||data.news.length;
       if(anyLive) writeThreatCache(data);
@@ -1182,7 +1209,7 @@
     };
 
     root.addEventListener('click',e=>{ const b=e.target.closest('[data-feed-tab]'); if(b){tab=b.dataset.feedTab;root.querySelectorAll('[data-feed-tab]').forEach(x=>x.classList.toggle('active',x===b));draw();return;} if(e.target.closest('[data-feed-refresh]')) load(); });
-    load(); return root;
+    selector.addEventListener('change',draw); load(); const timer=setInterval(()=>{if(!root.isConnected){clearInterval(timer);return;}load();},900000); return root;
   }
 
   function renderRadio() {
