@@ -648,3 +648,21 @@ a { color: inherit; }
 }
 
 .critical-ticker{position:absolute;z-index:5;top:44px;left:28px;right:28px;display:flex;align-items:center;gap:10px;height:30px;border:1px solid #66353a;background:#160e10;color:#e5a7ac;font-size:11px;overflow:hidden}.ticker-label{flex:none;align-self:stretch;background:#32171c;color:#ffc1c5;border:0;padding:0 9px;cursor:pointer;font-weight:bold;font-size:10px}.ticker-viewport{flex:1;min-width:0;overflow:hidden}.ticker-track{display:flex;align-items:center;gap:35px;width:max-content;white-space:nowrap}.ticker-track a{color:#f2b5bb;text-decoration:none}.ticker-track a:hover{text-decoration:underline}.ticker-moving{animation:critical-scroll var(--ticker-duration,120s) linear infinite}.ticker-exploited{color:#ff929b;font-weight:bold}.ticker-unknown{color:#a99599;font-size:10px}.ticker-viewport:hover .ticker-moving,.ticker-viewport:focus-within .ticker-moving,.ticker-paused{animation-play-state:paused}.ticker-viewport:focus-within,.critical-ticker:has(.ticker-paused) .ticker-viewport{overflow-x:auto}.ticker-paused{animation:none;transform:none}@keyframes critical-scroll{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--ticker-distance, 100%)))}}.desktop-icons{top:86px}.feed-tabs select{background:#0b1b14;color:#b7d5c1;border:1px solid #315844;padding:4px;max-width:180px}@media(max-width:850px){.critical-ticker{top:42px;left:12px;right:12px}.desktop-icons{top:auto}}@media(prefers-reduced-motion:reduce){.ticker-moving{animation:none}.ticker-viewport{overflow-x:auto}}
+
+/* Additional defensive intelligence bands, matching the critical ticker. */
+.kev-ticker{top:78px;border-color:#805b32;background:#1c140c;color:#eed5ad}
+.kev-ticker .ticker-label{background:#382614;color:#ffcb86}
+.kev-ticker .ticker-track a{color:#eed5ad}
+.emerging-ticker{top:112px;border-color:#655284;background:#151020;color:#d5c6ee}
+.emerging-ticker .ticker-label{background:#302342;color:#d5baff}
+.emerging-ticker .ticker-track a{color:#d5c6ee}
+.desktop-icons{top:154px}
+.hero-panel{top:calc(50% + 38px)}
+@media(max-width:850px){
+  .kev-ticker{top:76px}.emerging-ticker{top:110px}
+  .desktop-icons{top:auto}
+  .hero-panel{top:calc(46% + 48px)}
+  .critical-ticker .ticker-label{font-size:9px;padding:0 5px}
+}
+@media(max-height:750px) and (min-width:851px){.hero-panel{top:calc(50% + 38px);padding-top:18px;padding-bottom:18px}}
+@media(max-width:850px) and (max-height:800px){.desktop{min-height:850px}.hero-panel{top:calc(46% + 42px)}}
