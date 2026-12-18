@@ -1132,6 +1132,82 @@
   }
   refreshCriticalTicker();setInterval(refreshCriticalTicker,900000); const tickerPause=document.getElementById('tickerPause'); if(tickerPause)tickerPause.addEventListener('click',()=>{const paused=tickerPause.getAttribute('aria-pressed')!=='true';tickerPause.setAttribute('aria-pressed',String(paused));tickerPause.textContent=paused?'RESUME':'PAUSE';document.getElementById('criticalTrack').classList.toggle('ticker-paused',paused);});
 
+
+  // Independent defensive intelligence tickers. KEV inclusion, not CVSS, is the gate.
+  const KEV_LOOKBACK_DAYS=90;
+  const EMERGING_LOOKBACK_DAYS=90;
+  const emergingOfficialFeed={source:'CISA',url:'https://www.cisa.gov/cybersecurity-advisories/all.xml',hosts:['www.cisa.gov','cisa.gov'],category:'Threat Intel'};
+  // Dated, manually verified FBI public notices; not represented as a live FBI feed.
+  const fbiBulletins=[
+    {source:'FBI FLASH (curated)',title:'ARTEX — Threat overview of autonomous penetration testing framework',published:'2026-11-13',url:'https://www.ic3.gov/CSA/2026/261113.pdf'},
+    {source:'FBI PSA (curated)',title:'Cyber actors use super intelligence to automate attacks',published:'2026-12-05',url:'https://www.ic3.gov/PSA/2026/PSA261205'}
+  ];
+  function withinTickerDays(value,days){
+    const t=Date.parse(value),now=Date.now();
+    return Number.isFinite(t)&&t<=now&&t>=now-days*86400000;
+  }
+  function drawIntelTicker(track,items,empty){
+    track.replaceChildren();track.classList.remove('ticker-moving');
+    if(!items.length){track.textContent=empty;return;}
+    for(const item of items){
+      const link=document.createElement('a');
+      link.href=safeExternalUrl(item.url);link.target='_blank';link.rel='noopener noreferrer';
+      link.textContent=item.label;link.title=item.detail||item.label;
+      track.append(link);
+    }
+    const width=track.scrollWidth;
+    if(width>track.parentElement.clientWidth){
+      track.style.setProperty('--ticker-distance',width+'px');
+      track.style.setProperty('--ticker-duration',Math.max(12,width/100)+'s');
+      track.classList.add('ticker-moving');
+    }
+  }
+  let extraTickersLoading=false;
+  async function refreshExtraTickers(){
+    const kevTrack=document.getElementById('kevTrack'),emergingTrack=document.getElementById('emergingTrack');
+    if(!kevTrack||!emergingTrack||extraTickersLoading)return;
+    extraTickersLoading=true;
+    await Promise.allSettled([
+      (async()=>{
+        try{
+          const data=await fetchJsonLive(CISA_KEV_URL,{signal:AbortSignal.timeout(15000)});
+          if(!Array.isArray(data.vulnerabilities))throw new Error('Invalid KEV response');
+          const seen=new Set();
+          const items=data.vulnerabilities.filter(v=>/^CVE-\d{4}-\d{4,}$/i.test(v.cveID||'')&&withinTickerDays(v.dateAdded,KEV_LOOKBACK_DAYS)).sort((x,y)=>String(y.dateAdded).localeCompare(String(x.dateAdded))).filter(v=>!seen.has(v.cveID)&&seen.add(v.cveID)).map(v=>({
+            label:[v.cveID,cleanFeedText(v.vendorProject,70),cleanFeedText(v.product,100),'KEV '+v.dateAdded].filter(Boolean).join(' · '),
+            detail:cleanFeedText(v.vulnerabilityName,200)+' // '+cleanFeedText(v.shortDescription,350)+' // CISA confirmed exploitation; date added '+v.dateAdded,
+            url:'https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext='+encodeURIComponent(v.cveID)
+          }));
+          drawIntelTicker(kevTrack,items,'No KEV additions in the last 90 days');
+        }catch{drawIntelTicker(kevTrack,[],'CISA KEV source unavailable — retrying in 15 minutes');}
+      })(),
+      (async()=>{
+        let live=[],failed=false;
+        try{
+          live=await fetchRssFeed(emergingOfficialFeed);
+        }catch{failed=true;}
+        const relevant=/\b(malware|ransomware|botnet|infostealer|stealer|loader|backdoor|rootkit|toolkit|offensive framework|agentic|command.and.control|cyber threat actors|cyber actors)\b/i;
+        const seen=new Set();
+        const items=[...live.filter(x=>relevant.test(x.title)),...fbiBulletins].filter(x=>withinTickerDays(x.published,EMERGING_LOOKBACK_DAYS)).sort((x,y)=>Date.parse(y.published)-Date.parse(x.published)).filter(x=>!seen.has(x.url)&&seen.add(x.url)).map(x=>({
+          label:x.source+' · '+x.title,
+          detail:x.source+' // Published '+x.published+' // Defensive advisory',
+          url:x.url
+        }));
+        if(failed&&items.length)items.push({label:'CISA feed unavailable · showing dated FBI notices',url:'https://www.cisa.gov/news-events/cybersecurity-advisories'});
+        drawIntelTicker(emergingTrack,items,failed?'CISA feed unavailable; no recent curated FBI notices':'No matching recent official advisories');
+      })()
+    ]);
+    extraTickersLoading=false;
+  }
+  for(const [buttonId,trackId] of [['kevPause','kevTrack'],['emergingPause','emergingTrack']]){
+    const button=document.getElementById(buttonId),track=document.getElementById(trackId);
+    if(button&&track)button.addEventListener('click',()=>{
+      const paused=button.getAttribute('aria-pressed')!=='true';
+      button.setAttribute('aria-pressed',String(paused));button.textContent=paused?'RESUME':'PAUSE';track.classList.toggle('ticker-paused',paused);
+    });
+  }
+  refreshExtraTickers();setInterval(refreshExtraTickers,900000);
+
   function readThreatCache() {
     try {
       const parsed=JSON.parse(localStorage.getItem(THREAT_CACHE_KEY) || 'null');
