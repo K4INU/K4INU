@@ -705,15 +705,19 @@
         </article>
       </div>
 
-      <section class="speaker-callout">
+      <section class="speaker-callout obsidian-callout">
         <div class="speaker-index">BSIDES PHILLY // BLUE TEAM VILLAGE // 2025 · 2026</div>
-        <div class="speaker-kicker">VILLAGE OPERATIONS</div>
-        <img src="/assets/bsides-philly-logo.webp" alt="BSides Philly logo" width="112" height="112" style="float:right;margin:0 0 12px 16px;object-fit:contain" />
-        <h3>BSides Philly · Blue Team Village</h3>
-        <p>Helped run the Blue Team Village at BSides Philly in 2025 and 2026.</p>
-        <div class="credential-tags blue"><span>BLUE TEAM</span><span>2025</span><span>2026</span><span>VILLAGE OPERATIONS</span></div>
-        <div class="speaker-actions">
-          <a class="text-link" href="https://www.blueteamvillage.org/" target="_blank" rel="noreferrer">BLUE TEAM VILLAGE ↗</a>
+        <div class="obsidian-layout">
+          <img class="obsidian-mark" src="/assets/bsides-philly-logo.webp" alt="BSides Philly logo" />
+          <div>
+            <div class="speaker-kicker">VILLAGE OPERATIONS</div>
+            <h3>BSides Philly · Blue Team Village</h3>
+            <p>Helped run the Blue Team Village at BSides Philly in 2025 and 2026.</p>
+            <div class="credential-tags blue"><span>BLUE TEAM</span><span>2025</span><span>2026</span><span>VILLAGE OPERATIONS</span></div>
+          </div>
+          <div class="speaker-actions">
+            <a class="text-link" href="https://www.blueteamvillage.org/" target="_blank" rel="noreferrer">BLUE TEAM VILLAGE ↗</a>
+          </div>
         </div>
       </section>
 
@@ -735,7 +739,8 @@
 
       <section class="speaker-callout">
         <div class="speaker-index">DEF CON 33 + 34 // BTV // THREAT HUNTING</div>
-        <div class="speaker-callout-grid">
+        <div class="obsidian-layout">
+          <img class="obsidian-mark" src="https://github.com/blueteamvillage.png?size=320" alt="Blue Team Village logo" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />
           <div>
             <div class="speaker-kicker">FEATURED TALK</div>
             <h3>Threat Hunting 101: Beyond the Alerts</h3>
