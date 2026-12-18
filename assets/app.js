@@ -4,7 +4,7 @@
   const APPS = {
     terminal: { title: 'TERMINAL // kainu@k4inu', icon: '$_', status: 'bash-ish // local simulation', width: 760, height: 520, render: renderTerminal },
     projects: { title: 'PROJECT VAULT // tools', icon: '{}', status: '4 indexed repositories', width: 790, height: 575, render: renderProjects },
-    credentials: { title: 'FIELD CREDENTIALS // community', icon: 'DC', status: 'DEF CON // Blue Team Village', width: 760, height: 570, render: renderCredentials },
+    credentials: { title: 'FIELD CREDENTIALS // community', icon: 'DC', status: 'DEF CON // Blue Team Village // BSides Philly', width: 760, height: 570, render: renderCredentials },
     about: { title: 'OPERATOR PROFILE // about', icon: 'ID', status: 'profile // public', width: 720, height: 560, render: renderAbout },
     friends: { title: 'FRIENDS OF KAINU // community', icon: 'FR', status: 'community // 4 links', width: 1200, height: 760, render: renderFriends },
     resources: { title: 'RESOURCE INDEX // links', icon: '//', status: 'reference shortcuts', width: 690, height: 500, render: renderResources },
@@ -660,8 +660,8 @@
     root.className = 'panel-content credentials-panel';
     root.innerHTML = `
       <div class="panel-eyebrow">FIELD RECORD // COMMUNITY</div>
-      <h2>DEF CON Credentials</h2>
-      <p>DEF CON SOC, speaking, Blue Team Village CTF, and Ham Radio Village field work.</p>
+      <h2>Community Credentials</h2>
+      <p>DEF CON SOC, speaking, Blue Team Village CTF, Ham Radio Village field work, and BSides Philly village operations.</p>
 
       <div class="credential-grid">
         <article class="credential-card defcon-card">
@@ -704,6 +704,17 @@
           </div>
         </article>
       </div>
+
+      <section class="speaker-callout">
+        <div class="speaker-index">BSIDES PHILLY // BLUE TEAM VILLAGE // 2025 · 2026</div>
+        <div class="speaker-kicker">VILLAGE OPERATIONS</div>
+        <h3>BSides Philly · Blue Team Village</h3>
+        <p>Helped run the Blue Team Village at BSides Philly in 2025 and 2026.</p>
+        <div class="credential-tags blue"><span>BLUE TEAM</span><span>2025</span><span>2026</span><span>VILLAGE OPERATIONS</span></div>
+        <div class="speaker-actions">
+          <a class="text-link" href="https://www.blueteamvillage.org/" target="_blank" rel="noreferrer">BLUE TEAM VILLAGE ↗</a>
+        </div>
+      </section>
 
       <section class="speaker-callout obsidian-callout">
         <div class="speaker-index">PROJECT OBSIDIAN // BLUE TEAM VILLAGE CTF // DEF CON 32 · 33 · 34</div>
@@ -754,8 +765,8 @@
           <p>I like writing scripts that augment and simplify time-consuming tasks. The point is practical utility: remove friction, automate the boring pieces, and leave more time for investigation.</p>
           <h3>AREAS OF INTEREST</h3>
           <div class="skill-list"><span>INCIDENT RESPONSE</span><span>DIGITAL FORENSICS</span><span>THREAT HUNTING</span><span>THREAT INTEL</span><span>PYTHON</span><span>POWERSHELL</span><span>AUTOMATION</span></div>
-          <h3>COMMUNITY / DEF CON</h3>
-          <button class="about-credential" data-open="credentials"><strong>DEF CON SOC GOON</strong><span>+</span><strong>DC33 + DC34 SPEAKER</strong><small>Blue Team Village CTF · DC32–34 · Threat Hunting 101 · Ham Radio Village Fox DC34 →</small></button>
+          <h3>COMMUNITY / DEF CON / BSIDES</h3>
+          <button class="about-credential" data-open="credentials"><strong>DEF CON SOC GOON</strong><span>+</span><strong>DC33 + DC34 SPEAKER</strong><small>Blue Team Village CTF · DC32–34 · Threat Hunting 101 · Ham Radio Village Fox DC34 · BSides Philly BTV 2025–2026 →</small></button>
           <h3>FRIENDS OF KAINU</h3>
           <p><button class="mini-btn" data-open="friends">VIEW FRIENDS OF KAINU ↗</button></p>
           <h3>LINK</h3>
