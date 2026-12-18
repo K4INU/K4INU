@@ -1152,7 +1152,7 @@
 
   // Independent defensive intelligence tickers. KEV inclusion, not CVSS, is the gate.
   const KEV_LOOKBACK_DAYS=90;
-  const EMERGING_LOOKBACK_DAYS=30;
+  const EMERGING_LOOKBACK_DAYS=60;
   const emergingFeeds=[
     {source:'CISA',url:'https://www.cisa.gov/cybersecurity-advisories/all.xml',hosts:['www.cisa.gov','cisa.gov']},
     {source:'CISA Malware Analysis',url:'https://www.cisa.gov/cybersecurity-advisories/analysis-reports.xml',hosts:['www.cisa.gov','cisa.gov']},
@@ -1186,6 +1186,30 @@
       track.classList.add('ticker-moving');
     }
   }
+  async function fetchEmergingRss(feed){
+    try {
+      const res=await fetch(feed.url,{cache:'no-store',signal:AbortSignal.timeout(8000)});
+      if(!res.ok)throw new Error('RSS HTTP '+res.status);
+      const doc=new DOMParser().parseFromString(await res.text(),'application/xml');
+      if(doc.querySelector('parsererror'))throw new Error('Invalid RSS');
+      const entries=Array.from(doc.querySelectorAll('item, entry'));
+      if(!entries.length)throw new Error('Empty RSS');
+      const items=entries.map(node=>{
+        const value=(...names)=>{for(const name of names){const el=Array.from(node.children).find(c=>c.localName===name);if(el?.textContent)return el.textContent;}return '';};
+        const link=Array.from(node.children).find(c=>c.localName==='link'&&(!c.getAttribute('rel')||c.getAttribute('rel')==='alternate'));
+        const url=link?.getAttribute('href')||link?.textContent||'';
+        const title=cleanFeedText(value('title'),220);
+        const summary=cleanFeedText(value('description','summary','content'),800);
+        try{const u=new URL(url);if(u.protocol!=='https:'||!feed.hosts.includes(u.hostname.toLowerCase()))return null;}catch{return null;}
+        if(!title||PROMO_RE.test(title))return null;
+        return {source:feed.source,title,summary,url,published:value('pubDate','published','updated','date')};
+      }).filter(Boolean);
+      if(!items.length)throw new Error('No usable RSS items');
+      return items.slice(0,20);
+    }catch{
+      return fetchRssFeed(feed);
+    }
+  }
   let extraTickersLoading=false;
   async function refreshExtraTickers(){
     const kevTrack=document.getElementById('kevTrack'),emergingTrack=document.getElementById('emergingTrack');
@@ -1206,12 +1230,12 @@
         }catch{drawIntelTicker(kevTrack,[],'CISA KEV source unavailable — retrying in 15 minutes');}
       })(),
       (async()=>{
-        const results=await Promise.allSettled(emergingFeeds.map(feed=>fetchRssFeed(feed)));
+        const results=await Promise.allSettled(emergingFeeds.map(feed=>fetchEmergingRss(feed)));
         const live=results.flatMap(r=>r.status==='fulfilled'?r.value:[]);
         const failed=results.filter(r=>r.status==='rejected').length;
         const relevant=/\b(malware|ransomware|botnet|infostealer|stealer|loader|backdoor|rootkit|bootkit|toolkit|offensive frameworks?|agentic|threat actors?|espionage|intrusion|campaign|supply.chain compromise|incident investigation|tradecraft|detection|threat hunting)\b/i;
         const seen=new Set(), titles=new Set();
-        const items=[...live.filter(x=>relevant.test(x.title)),...fbiBulletins].filter(x=>withinTickerDays(x.published,EMERGING_LOOKBACK_DAYS)).sort((x,y)=>Date.parse(y.published)-Date.parse(x.published)).filter(x=>{
+        const items=[...live.filter(x=>relevant.test(x.title+' '+(x.summary||''))),...fbiBulletins].filter(x=>withinTickerDays(x.published,EMERGING_LOOKBACK_DAYS)).sort((x,y)=>Date.parse(y.published)-Date.parse(x.published)).filter(x=>{
           const key=x.url.split(/[?#]/)[0].replace(/\/$/,'').toLowerCase(),title=x.title.toLowerCase().replace(/\W+/g,' ').trim();
           if(seen.has(key)||titles.has(title))return false;
           seen.add(key);titles.add(title);return true;
@@ -1220,7 +1244,10 @@
           detail:x.source+' // Published '+x.published+' // Defensive threat research',
           url:x.url
         }));
-        emergingTrack.parentElement.title=failed+' of '+emergingFeeds.length+' RSS sources unavailable this refresh';
+        const stats=items.length+' reports · '+(emergingFeeds.length-failed)+'/'+emergingFeeds.length+' RSS sources responded';
+        emergingTrack.parentElement.title=stats;
+        const emergingLabel=emergingTrack.closest('section')?.querySelector('.ticker-label');
+        if(emergingLabel){emergingLabel.textContent='EMERGING THREATS ('+items.length+')';emergingLabel.title=stats;}
         drawIntelTicker(emergingTrack,items,failed?'No matching recent reports; '+failed+' sources unavailable':'No matching recent defensive research');
       })()
     ]);
