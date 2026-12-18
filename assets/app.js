@@ -1072,7 +1072,7 @@
   async function fetchRssFeed(feed) {
     // Browser RSS is commonly CORS-blocked. rss2json exposes a CORS-enabled JSON endpoint.
     const endpoint = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`;
-    const json = await fetchJsonLive(endpoint);
+    const json = await fetchJsonLive(endpoint, {signal:AbortSignal.timeout(15000)});
     if (json.status && json.status !== 'ok') throw new Error(json.message || 'RSS bridge error');
     return (json.items || []).map(item=>{
       const title=cleanFeedText(item.title,220);
@@ -1152,8 +1152,15 @@
 
   // Independent defensive intelligence tickers. KEV inclusion, not CVSS, is the gate.
   const KEV_LOOKBACK_DAYS=90;
-  const EMERGING_LOOKBACK_DAYS=90;
-  const emergingOfficialFeed={source:'CISA',url:'https://www.cisa.gov/cybersecurity-advisories/all.xml',hosts:['www.cisa.gov','cisa.gov'],category:'Threat Intel'};
+  const EMERGING_LOOKBACK_DAYS=30;
+  const emergingFeeds=[
+    {source:'CISA',url:'https://www.cisa.gov/cybersecurity-advisories/all.xml',hosts:['www.cisa.gov','cisa.gov']},
+    {source:'CISA Malware Analysis',url:'https://www.cisa.gov/cybersecurity-advisories/analysis-reports.xml',hosts:['www.cisa.gov','cisa.gov']},
+    {source:'UK NCSC',url:'https://www.ncsc.gov.uk/api/1/services/v1/report-rss-feed.xml',hosts:['www.ncsc.gov.uk','ncsc.gov.uk']},
+    ...LIVE_NEWS_FEEDS.filter(f=>['Microsoft Threat Intelligence','Cisco Talos','Unit 42','The DFIR Report','Securelist','Elastic Security Labs','Google Threat Intelligence'].includes(f.source)),
+    {source:'ESET',url:'https://www.welivesecurity.com/en/rss/feed/',hosts:['www.welivesecurity.com','welivesecurity.com']},
+    {source:'CERT-FR',url:'https://www.cert.ssi.gouv.fr/cti/feed/',hosts:['www.cert.ssi.gouv.fr','cert.ssi.gouv.fr']}
+  ];
   // Dated, manually verified FBI public notices; not represented as a live FBI feed.
   const fbiBulletins=[
     {source:'FBI FLASH (curated)',title:'ARTEX — Threat overview of autonomous penetration testing framework',published:'2026-11-13',url:'https://www.ic3.gov/CSA/2026/261113.pdf'},
@@ -1199,19 +1206,22 @@
         }catch{drawIntelTicker(kevTrack,[],'CISA KEV source unavailable — retrying in 15 minutes');}
       })(),
       (async()=>{
-        let live=[],failed=false;
-        try{
-          live=await fetchRssFeed(emergingOfficialFeed);
-        }catch{failed=true;}
-        const relevant=/\b(malware|ransomware|botnet|infostealer|stealer|loader|backdoor|rootkit|toolkit|offensive framework|agentic|command.and.control|cyber threat actors|cyber actors)\b/i;
-        const seen=new Set();
-        const items=[...live.filter(x=>relevant.test(x.title)),...fbiBulletins].filter(x=>withinTickerDays(x.published,EMERGING_LOOKBACK_DAYS)).sort((x,y)=>Date.parse(y.published)-Date.parse(x.published)).filter(x=>!seen.has(x.url)&&seen.add(x.url)).map(x=>({
+        const results=await Promise.allSettled(emergingFeeds.map(feed=>fetchRssFeed(feed)));
+        const live=results.flatMap(r=>r.status==='fulfilled'?r.value:[]);
+        const failed=results.filter(r=>r.status==='rejected').length;
+        const relevant=/\b(malware|ransomware|botnet|infostealer|stealer|loader|backdoor|rootkit|bootkit|toolkit|offensive frameworks?|agentic|threat actors?|espionage|intrusion|campaign|supply.chain compromise|incident investigation|tradecraft|detection|threat hunting)\b/i;
+        const seen=new Set(), titles=new Set();
+        const items=[...live.filter(x=>relevant.test(x.title)),...fbiBulletins].filter(x=>withinTickerDays(x.published,EMERGING_LOOKBACK_DAYS)).sort((x,y)=>Date.parse(y.published)-Date.parse(x.published)).filter(x=>{
+          const key=x.url.split(/[?#]/)[0].replace(/\/$/,'').toLowerCase(),title=x.title.toLowerCase().replace(/\W+/g,' ').trim();
+          if(seen.has(key)||titles.has(title))return false;
+          seen.add(key);titles.add(title);return true;
+        }).slice(0,40).map(x=>({
           label:x.source+' · '+x.title,
-          detail:x.source+' // Published '+x.published+' // Defensive advisory',
+          detail:x.source+' // Published '+x.published+' // Defensive threat research',
           url:x.url
         }));
-        if(failed&&items.length)items.push({label:'CISA feed unavailable · showing dated FBI notices',url:'https://www.cisa.gov/news-events/cybersecurity-advisories'});
-        drawIntelTicker(emergingTrack,items,failed?'CISA feed unavailable; no recent curated FBI notices':'No matching recent official advisories');
+        emergingTrack.parentElement.title=failed+' of '+emergingFeeds.length+' RSS sources unavailable this refresh';
+        drawIntelTicker(emergingTrack,items,failed?'No matching recent reports; '+failed+' sources unavailable':'No matching recent defensive research');
       })()
     ]);
     extraTickersLoading=false;
