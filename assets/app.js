@@ -1155,11 +1155,7 @@
   const EMERGING_LOOKBACK_DAYS=60;
   const emergingFeeds=[
     {source:'CISA',url:'https://www.cisa.gov/cybersecurity-advisories/all.xml',hosts:['www.cisa.gov','cisa.gov']},
-    {source:'CISA Malware Analysis',url:'https://www.cisa.gov/cybersecurity-advisories/analysis-reports.xml',hosts:['www.cisa.gov','cisa.gov']},
-    {source:'UK NCSC',url:'https://www.ncsc.gov.uk/api/1/services/v1/report-rss-feed.xml',hosts:['www.ncsc.gov.uk','ncsc.gov.uk']},
-    ...LIVE_NEWS_FEEDS.filter(f=>['Microsoft Threat Intelligence','Cisco Talos','Unit 42','The DFIR Report','Securelist','Elastic Security Labs','Google Threat Intelligence'].includes(f.source)),
-    {source:'ESET',url:'https://www.welivesecurity.com/en/rss/feed/',hosts:['www.welivesecurity.com','welivesecurity.com']},
-    {source:'CERT-FR',url:'https://www.cert.ssi.gouv.fr/cti/feed/',hosts:['www.cert.ssi.gouv.fr','cert.ssi.gouv.fr']}
+    {source:'CISA Malware Analysis',url:'https://www.cisa.gov/cybersecurity-advisories/analysis-reports.xml',hosts:['www.cisa.gov','cisa.gov']}
   ];
   // Dated, manually verified FBI public notices; not represented as a live FBI feed.
   const fbiBulletins=[
@@ -1233,7 +1229,7 @@
         const results=await Promise.allSettled(emergingFeeds.map(feed=>fetchEmergingRss(feed)));
         const live=results.flatMap(r=>r.status==='fulfilled'?r.value:[]);
         const failed=results.filter(r=>r.status==='rejected').length;
-        const relevant=/\b(malware|ransomware|botnet|infostealer|stealer|loader|backdoor|rootkit|bootkit|toolkit|offensive frameworks?|agentic|threat actors?|espionage|intrusion|campaign|supply.chain compromise|incident investigation|tradecraft|detection|threat hunting)\b/i;
+        const relevant=/\b(malware|ransomware|botnet|infostealer|stealer|loader|backdoor|rootkit|bootkit|toolkit|offensive frameworks?|agentic|threat actors?|espionage|intrusion campaigns?|cyber campaigns?|command.and.control|malicious cyber activity|adversary tooling|autonomous attacks?)\b/i;
         const seen=new Set(), titles=new Set();
         const items=[...live.filter(x=>relevant.test(x.title+' '+(x.summary||''))),...fbiBulletins].filter(x=>withinTickerDays(x.published,EMERGING_LOOKBACK_DAYS)).sort((x,y)=>Date.parse(y.published)-Date.parse(x.published)).filter(x=>{
           const key=x.url.split(/[?#]/)[0].replace(/\/$/,'').toLowerCase(),title=x.title.toLowerCase().replace(/\W+/g,' ').trim();
