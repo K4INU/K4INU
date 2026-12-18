@@ -708,6 +708,7 @@
       <section class="speaker-callout">
         <div class="speaker-index">BSIDES PHILLY // BLUE TEAM VILLAGE // 2025 · 2026</div>
         <div class="speaker-kicker">VILLAGE OPERATIONS</div>
+        <img src="/assets/bsides-philly-logo.webp" alt="BSides Philly logo" width="112" height="112" style="float:right;margin:0 0 12px 16px;object-fit:contain" />
         <h3>BSides Philly · Blue Team Village</h3>
         <p>Helped run the Blue Team Village at BSides Philly in 2025 and 2026.</p>
         <div class="credential-tags blue"><span>BLUE TEAM</span><span>2025</span><span>2026</span><span>VILLAGE OPERATIONS</span></div>
